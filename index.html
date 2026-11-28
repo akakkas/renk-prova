@@ -96,7 +96,7 @@ pre.ftxt{white-space:pre-wrap;font:13px/1.45 Figtree,system-ui,sans-serif;backgr
 <body>
 <header>
   <div><h1>Renk Prova</h1><p class="priv">Fotoğraflar ve kayıtlar bu telefonda kalır, hiçbir yere yüklenmez.</p></div>
-  <button class="btn sm" id="lockNow" hidden>Kilitle</button>
+  <div class="row" style="flex:none"><button class="btn sm pri" id="install" hidden>Uygulamayı yükle</button><button class="btn sm" id="lockNow" hidden>Kilitle</button></div>
 </header>
 <nav class="main" id="nav">
   <button data-v="prova" aria-current="true">Prova</button>
@@ -660,7 +660,12 @@ let hidAt=0;document.addEventListener('visibilitychange',()=>{if(document.hidden
 syncNow();fUI();
 (async()=>{if(getPin())showLock('open');drawPin();await dbOpen();try{await reload()}catch(e){}drawWho();syncNow();fRun();
   try{const k=localStorage.getItem('rp_keep');if(k!==null)$('keepPh').checked=k==='1'}catch(e){}})();
-if('serviceWorker'in navigator&&!window.claude&&/^(https:|http:\/\/localhost)/.test(location.href))navigator.serviceWorker.register('sw.js').catch(()=>{});
+if('serviceWorker'in navigator&&!window.claude&&/^(https:|http:\/\/localhost)/.test(location.href)){navigator.serviceWorker.register('sw.js').catch(()=>{});
+  // büyük dosyaları arka planda bir kez indir (internetsiz kullanım için saklanır)
+  setTimeout(()=>{for(const f of['vision_bundle.mjs','wasm/vision_wasm_internal.js','wasm/vision_wasm_internal.wasm','models/hair.json','heif.mjs'])fetch(f).catch(()=>{})},3000)}
+let instEv=null;addEventListener('beforeinstallprompt',e=>{e.preventDefault();instEv=e;$('install').hidden=false});
+addEventListener('appinstalled',()=>{$('install').hidden=true;instEv=null});
+$('install').onclick=async()=>{if(!instEv)return;instEv.prompt();try{await instEv.userChoice}catch(_){}instEv=null;$('install').hidden=true};
 $('keepPh').onchange=()=>{try{localStorage.setItem('rp_keep',$('keepPh').checked?'1':'0')}catch(e){}};
 }
 </script>
