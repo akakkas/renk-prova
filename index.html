@@ -108,7 +108,7 @@ pre.ftxt{white-space:pre-wrap;font:13px/1.45 Figtree,system-ui,sans-serif;backgr
 
 <!-- ============ PROVA ============ -->
 <section class="view on" id="v-prova">
-  <div class="custbar"><span class="who" id="who">Müşteri seçilmedi</span><button class="btn sm" id="pickCust">Müşteri seç</button><button class="btn sm" id="yeni" hidden>Yeni prova</button></div>
+  <div class="custbar"><span class="who" id="who">Müşteri seçilmedi</span><button class="btn sm" id="pickCust">Müşteri seç</button><button class="btn sm" id="crBtn" hidden>Kırp / döndür</button><button class="btn sm" id="yeni" hidden>Yeni prova</button></div>
   <div class="stage" id="stage">
     <div class="empty" id="empty">
       <strong>Müşterinin saçını çekin</strong>
@@ -187,6 +187,10 @@ pre.ftxt{white-space:pre-wrap;font:13px/1.45 Figtree,system-ui,sans-serif;backgr
       <div class="lab">Yoğunluk</div><div class="grp" id="fDens"></div>
       <div class="card" id="fOut"></div>
       <div class="row l" style="margin-top:10px;position:sticky;bottom:0;z-index:5;background:var(--bg);padding:8px 0;border-top:1px solid var(--line)"><button class="btn pri" id="fSave" style="flex:1">Müşteri kartına kaydet</button><button class="btn" id="fCopy">Kopyala</button></div>
+      <div class="card" id="saveExtra">
+        <div class="lab" style="margin-top:0">Ücret (₺)</div><div class="row l"><input inputmode="decimal" id="fPrice" placeholder="0" style="flex:1"></div><div class="grp" id="svcChips" style="margin-top:6px"></div>
+        <div class="lab">Sonraki randevu (kök zamanı)</div><input type="date" id="fNext">
+      </div>
       <label class="note" id="stockLbl" style="display:flex;gap:8px;align-items:center" hidden><input type="checkbox" id="fStock" checked style="width:20px;height:20px"> Kullanılan tüpleri stoktan düş</label>
       <div class="card" id="quick" hidden>
         <b>Yeni müşteri</b>
@@ -204,6 +208,8 @@ pre.ftxt{white-space:pre-wrap;font:13px/1.45 Figtree,system-ui,sans-serif;backgr
   <div id="mList">
     <p class="note" id="pickNote" hidden><b>Provaya bağlanacak müşteriyi seçin.</b></p>
     <div class="row l"><input type="text" id="mSearch" placeholder="Ad veya telefon ara" style="flex:1"><button class="btn pri" id="mNew">+ Yeni</button></div>
+    <div class="card" id="ciro" hidden></div>
+    <div class="card" id="soon" hidden></div>
     <div class="list" id="mItems"></div>
   </div>
   <div id="mDetail" hidden></div>
@@ -234,6 +240,12 @@ pre.ftxt{white-space:pre-wrap;font:13px/1.45 Figtree,system-ui,sans-serif;backgr
     <div class="set" style="grid-template-columns:minmax(0,1.3fr) minmax(0,1fr) minmax(0,.8fr) auto"><select id="stB"></select><input type="text" id="stC" placeholder="7.3"><input inputmode="decimal" id="stN" placeholder="adet"><button class="btn sm pri" id="stAdd">Ekle</button></div>
     <div class="list" id="stList"></div></div>
 
+  <div class="card"><h3>Salon</h3>
+    <div class="lab" style="margin-top:4px">Salon adı (WhatsApp görselinde yazar)</div><input type="text" id="slName" placeholder="Ör. Gül Kuaför">
+    <div class="lab">Kök hatırlatma süresi (hafta)</div><input inputmode="numeric" id="slWeeks" placeholder="5">
+    <div class="lab">Hizmet listesi (her satır: hizmet = fiyat)</div><textarea id="slSvc" placeholder="Dip boya = 800&#10;Komple boya = 1500&#10;Ombre = 3000"></textarea>
+    <div class="row l" style="margin-top:8px"><button class="btn pri" id="slSave">Kaydet</button><span class="note" id="slMsg"></span></div></div>
+
   <div class="card"><h3>Marka ayarları</h3><div id="fSet"></div><p class="note">Kendi karışım alışkanlığınızı girin (bir tüpe kaç ölçek oksidan).</p></div>
 
   <div class="card"><h3>Gizlilik ve yedek</h3>
@@ -244,6 +256,9 @@ pre.ftxt{white-space:pre-wrap;font:13px/1.45 Figtree,system-ui,sans-serif;backgr
 </div></section>
 
 <div class="ov" id="viewer"><div class="top"><button class="btn sm" id="vClose">Kapat</button><button class="btn sm pri" id="vLike">Müşteri bunu beğendi</button></div><div class="viewer" id="vStrip"></div></div>
+<div class="ov" id="crop"><div class="top"><button class="btn sm" id="crX">Vazgeç</button><span class="note" style="margin:0;text-align:center">Kırpılacak alanı parmakla çizin</span><button class="btn sm pri" id="crOk">Uygula</button></div>
+  <div style="flex:1;display:grid;place-items:center;padding:10px;min-height:0"><canvas id="crCv" style="max-width:100%;max-height:70vh;touch-action:none;border-radius:10px"></canvas></div>
+  <div class="row" style="padding:12px"><button class="btn" id="crRot">Döndür ↻</button><button class="btn" id="crAll">Tümü</button></div></div>
 <div class="ov lock" id="lock"><h2 id="lockT">PIN girin</h2><div class="dots" id="dots"><i></i><i></i><i></i><i></i></div><p class="err" id="lockE"></p><div class="pad" id="pad"></div><button class="btn sm" id="forgot" style="margin-top:14px">PIN'i unuttum</button><button class="btn sm" id="lockX" style="margin-top:14px">Vazgeç</button></div>
 <div class="dlg" id="dlg"><div><p id="dlgT"></p><div class="row l"><button class="btn pri" id="dlgY">Evet</button><button class="btn" id="dlgN">Vazgeç</button></div></div></div>
 
@@ -351,13 +366,16 @@ async function hairMask(canvas,w,h){const sg=await getSeg();let out=null;sg.segm
 let loading=false;
 async function load(file){
   if(!file||loading)return;loading=true;try{await load2(file)}finally{loading=false}}
-async function load2(file){$('busy').textContent='Fotoğraf açılıyor…';$('busy').classList.add('on');
+let orig0=null,rot=0,crop=null;
+async function load2(file){$('busy').textContent='Fotoğraf açılıyor…';$('busy').classList.add('on');let bm;
+  try{bm=await decodeImage(file)}catch(err){console.log(err);$('busy').innerHTML=`<div><b>Fotoğraf açılamadı.</b><div class="why">${esc(err.info||'')}<br>${esc(err.message||'')}</div><div class="why">Bu ekranın görüntüsünü gönderin. Dokununca kapanır.</div></div>`;$('busy').onclick=()=>{$('busy').classList.remove('on');$('busy').onclick=null};return}
+  orig0=bm;rot=0;crop=null;await loadCanvas(bm)}
+async function loadCanvas(bmp){$('busy').textContent='Fotoğraf açılıyor…';$('busy').classList.add('on');
   try{
-    const bmp=await decodeImage(file);
     const s=Math.min(1,1280/Math.max(bmp.width,bmp.height));W=Math.round(bmp.width*s);H=Math.round(bmp.height*s);
     cv.width=mk.width=W;cv.height=mk.height=H;cx.drawImage(bmp,0,0,W,H);
     base=cx.getImageData(0,0,W,H);wbOn=false;prep(base.data);lastRows=null;zoneLv=null;F.pre=false;
-    $('empty').hidden=true;cv.hidden=false;$('work').hidden=false;$('yeni').hidden=false;document.body.classList.toggle('stick',mode==='renk');fit();
+    $('empty').hidden=true;cv.hidden=false;$('work').hidden=false;$('yeni').hidden=false;$('crBtn').hidden=false;document.body.classList.toggle('stick',mode==='renk');fit();
     $('busy').textContent='Saç bulunuyor…';ai=null;undo=[];
     try{ai=await hairMask(cv,W,H);setMask(ai);$('segNote').textContent='Pembe alan saç olarak seçildi. Eksik yeri parmakla ekleyin, taşan yeri silin.'}
     catch(err){console.log(err);mx.clearRect(0,0,W,H);$('segNote').innerHTML='<span class="err">Otomatik saç bulma bu cihazda açılamadı.</span> Saçı parmağınızla boyayarak seçin.';showTab('secim')}
@@ -445,7 +463,7 @@ const liked=[];
 $('like').onclick=()=>{const x={om:S.om,l:lv,t:tn,l2:lv2,t2:tn2};if(liked.some(y=>JSON.stringify(y)===JSON.stringify(x)))return;liked.push(x);$('likeBox').hidden=false;
   $('likes').innerHTML=liked.map((x,i)=>`<button data-i="${i}"><i style="background:${x.om?`linear-gradient(${hex(x.l,x.t)},${hex(x.l2,x.t2)})`:hex(x.l,x.t)}"></i>${x.om?code(x.l,x.t)+' → '+code(x.l2,x.t2):code(x.l,x.t)+' '+TN[x.t].n}</button>`).join('')};
 $('likes').onclick=e=>{const b=e.target.closest('[data-i]');if(!b)return;const x=liked[+b.dataset.i];S.om=x.om;lv=x.l;tn=x.t;lv2=x.l2;tn2=x.t2;changed()};
-function clearProva(){document.body.classList.remove('stick');src=base=Lab=ai=null;W=H=0;liked.length=0;$('likes').innerHTML='';$('likeBox').hidden=true;cv.hidden=true;$('empty').hidden=false;$('work').hidden=true;$('yeni').hidden=true;$('cam').value=$('gal').value=$('dosya').value='';$('readOut').textContent='Ölçüm için fotoğraf yükleyin.';$('refBox').hidden=true;S.cust=null;S.model=null;S.om=false;lastRows=null;F.pre=false;$('fMsg').textContent='';drawWho();syncNow()}
+function clearProva(){document.body.classList.remove('stick');$('crBtn').hidden=true;orig0=null;src=base=Lab=ai=null;W=H=0;liked.length=0;$('likes').innerHTML='';$('likeBox').hidden=true;cv.hidden=true;$('empty').hidden=false;$('work').hidden=true;$('yeni').hidden=true;$('cam').value=$('gal').value=$('dosya').value='';$('readOut').textContent='Ölçüm için fotoğraf yükleyin.';$('refBox').hidden=true;S.cust=null;S.model=null;S.om=false;lastRows=null;F.pre=false;$('fMsg').textContent='';drawWho();syncNow()}
 $('yeni').onclick=clearProva;
 
 /* =================== FORMÜL MOTORU =================== */
@@ -584,18 +602,18 @@ function baseCanvas(){const t=document.createElement('canvas');t.width=W;t.heigh
 async function saveVisit(){const R=fLast,keep=$('keepPh').checked;let before=null,after=null;
   if(keep&&src){before=await snap(baseCanvas());const sp=$('split').value,m=mode;$('split').value=0;mode='renk';render();after=await snap(cv);$('split').value=sp;mode=m;render()}
   const used=R.Z.flatMap(z=>z.items.filter(it=>it[2]).map(([c,g])=>({code:c.split(' ').pop(),g})));
-  const v={id:uid(),cust:S.cust,date:new Date().toISOString(),brand:F.brand,code:S.om?`${code(lv,tn)} → ${code(lv2,tn2)}`:code(lv,tn),tech:R.tech,text:fText,result:null,before,after,real:null,model:S.model,used};
-  await put('visit',v);
+  const v={id:uid(),cust:S.cust,date:new Date().toISOString(),brand:F.brand,code:S.om?`${code(lv,tn)} → ${code(lv2,tn2)}`:code(lv,tn),tech:R.tech,text:fText,result:null,before,after,real:null,model:S.model,used,price:parseFloat(($('fPrice').value||'').replace(',','.'))||0,state:{F:{...F},lv,tn,lv2,tn2,om:S.om}};
+  await put('visit',v);const cc=CUST.find(x=>x.id===S.cust);if(cc&&$('fNext').value){cc.next=$('fNext').value;await put('cust',cc)}
   if(STOCK.length&&$('fStock').checked){for(const u of used){const s=STOCK.find(x=>x.brand===F.brand&&x.code===u.code);if(s)s.n=Math.max(0,Math.round((s.n-u.g/BR[F.brand].tube)*4)/4)}await kvSet('stock',STOCK)}
-  await reload();fRun();$('fMsg').textContent=`Kaydedildi: ${CUST.find(c=>c.id===S.cust)?.name||''} kartına işlendi. İşlemden sonra sonucu kartından işaretleyin.`;toast('Kaydedildi. Yeni müşteri için üstteki "Yeni prova".')}
-$('fSave').onclick=()=>{if(!S.cust){$('quick').hidden=false;$('qName').focus();return}saveVisit()};
+  await reload();fRun();$('fMsg').textContent=`Kaydedildi: ${CUST.find(c=>c.id===S.cust)?.name||''} kartına işlendi. İşlemden sonra sonucu kartından işaretleyin.`;toast('Kaydedildi. Yeni müşteri için üstteki "Yeni prova".');$('fPrice').value='';$('svcChips').querySelectorAll('.chip').forEach(b=>b.setAttribute('aria-pressed',false))}
+$('fSave').onclick=()=>{drawSvc();if(!S.cust){$('quick').hidden=false;$('qName').focus();return}saveVisit()};
 $('qCancel').onclick=()=>{$('quick').hidden=true};
 $('qOk').onclick=async()=>{const n=$('qName').value.trim();if(!n){$('qName').focus();return}const c={id:uid(),name:n,tel:$('qTel').value.trim(),note:'',allergy:'',created:new Date().toISOString()};await put('cust',c);await reload();S.cust=c.id;drawWho();$('quick').hidden=true;$('qName').value=$('qTel').value='';saveVisit()};
 
 /* =================== MÜŞTERİLER =================== */
 const RES=[['tuttu','Tuttu'],['koyu','Koyu çıktı'],['acik','Açık çıktı'],['sari','Sarı kaldı'],['kizil','Kızıllaştı'],['donuk','Donuk']];
 let urls=[];const ou=b=>{const u=URL.createObjectURL(b);urls.push(u);return u};const freeUrls=()=>{urls.forEach(u=>URL.revokeObjectURL(u));urls=[]};
-function showList(){$('mDetail').hidden=true;$('mList').hidden=false;$('pickNote').hidden=!pickMode;$('dbNote').textContent=DB.ok?'':'Bu görünümde kalıcı kayıt açılamadı: kayıtlar sayfa kapanınca silinir. Uygulamayı tarayıcıda açın.';drawList()}
+function showList(){drawTop();$('mDetail').hidden=true;$('mList').hidden=false;$('pickNote').hidden=!pickMode;$('dbNote').textContent=DB.ok?'':'Bu görünümde kalıcı kayıt açılamadı: kayıtlar sayfa kapanınca silinir. Uygulamayı tarayıcıda açın.';drawList()}
 function drawList(){const q=$('mSearch').value.trim().toLocaleLowerCase('tr');const arr=CUST.filter(c=>!q||(c.name+' '+(c.tel||'')).toLocaleLowerCase('tr').includes(q)).sort((a,b)=>a.name.localeCompare(b.name,'tr'));
   $('mItems').innerHTML=arr.length?arr.map(c=>{const v=VIS.find(x=>x.cust===c.id);return`<button class="item" data-id="${esc(c.id)}"><span class="grow"><b>${esc(c.name)}</b><small>${esc(c.tel||'')}${v?` · son: ${esc(v.code)} (${trd(v.date)})`:''}</small></span><span>›</span></button>`}).join(''):'<p class="note">Henüz müşteri yok.</p>'}
 $('mSearch').oninput=drawList;
@@ -606,22 +624,25 @@ function detail(id,edit){freeUrls();const c=CUST.find(x=>x.id===id);if(!c)return
   <div class="card"><div class="lab" style="margin-top:0">Ad soyad</div><input type="text" id="dName" value="${esc(c.name)}"><div class="lab">Telefon</div><input type="tel" id="dTel" value="${esc(c.tel)}">
   <div class="lab">Not (saç yapısı, hassasiyet…)</div><textarea id="dNote">${esc(c.note)}</textarea>
   <div class="lab">Alerji testi</div><div class="row l"><input type="date" id="dAll" value="${esc(c.allergy)}" style="flex:1"><button class="btn sm" id="dAllT">Bugün yapıldı</button></div>
+  <div class="lab">Sonraki randevu (kök zamanı)</div><div class="row l"><input type="date" id="dNext" value="${esc(c.next||'')}" style="flex:1">${c.tel?`<a class="btn sm" href="${esc(waLink(c.tel,remindText(c)))}" target="_blank" rel="noopener">WhatsApp hatırlat</a>`:''}</div>
   <div class="row l" style="margin-top:10px"><button class="btn pri" id="dSave">Kaydet</button></div></div>
-  <h2 style="margin-top:16px">Geçmiş (${vs.length})</h2>`+(vs.length?vs.map(v=>{const m=MODELS.find(x=>x.id===v.model);return`<div class="card visit" data-v="${esc(v.id)}"><b>${trd(v.date)} · ${esc(v.code)}</b><div class="why">${esc(BR[v.brand]?.n||v.brand)} · ${esc(v.tech)}${m?' · model: '+esc(m.title||''):''}</div><div class="lab">Sonuç nasıl oldu?</div><div class="grp">${RES.map(([k,t])=>`<button class="chip" data-r="${k}" aria-pressed="${v.result===k}">${t}</button>`).join('')}</div>
+  <h2 style="margin-top:16px">Geçmiş (${vs.length})</h2>`+(vs.length?vs.map(v=>{const m=MODELS.find(x=>x.id===v.model);return`<div class="card visit" data-v="${esc(v.id)}"><b>${trd(v.date)} · ${esc(v.code)}</b><div class="why">${esc(BR[v.brand]?.n||v.brand)} · ${esc(v.tech)}${m?' · model: '+esc(m.title||''):''}${v.price?' · '+esc(money(v.price)):''}</div><div class="row l" style="margin-top:8px"><button class="btn sm pri" data-rep="${esc(v.id)}">Aynısını yap</button>${v.before||v.real||v.after?`<button class="btn sm" data-wa="${esc(v.id)}">WhatsApp'a gönder</button>`:''}</div><div class="lab">Sonuç nasıl oldu?</div><div class="grp">${RES.map(([k,t])=>`<button class="chip" data-r="${k}" aria-pressed="${v.result===k}">${t}</button>`).join('')}</div>
     <div class="ph">${v.before?`<figure><img src="${ou(v.before)}" alt="Önce">Önce</figure>`:''}${v.after?`<figure><img src="${ou(v.after)}" alt="Prova">Prova</figure>`:''}${v.real?`<figure><img src="${ou(v.real)}" alt="Sonuç">Sonuç</figure>`:''}${m?`<figure><img src="${ou(m.img)}" alt="Model">Model</figure>`:''}</div>
     
     <div class="row l" style="margin-top:8px"><label class="btn sm">Sonuç fotoğrafı ekle<input type="file" accept="image/*" data-real="${esc(v.id)}" hidden></label><button class="btn sm" data-copy="${esc(v.id)}">Formülü kopyala</button></div>
-    <details><summary>Formül</summary><pre class="ftxt">${esc(v.text)}</pre><button class="btn sm" data-del="${esc(v.id)}" style="margin-top:8px">Bu işlem kaydını sil</button></details></div>`}).join(''):'<p class="note">Henüz işlem yok.</p>')+`<details style="margin-top:24px"><summary>Müşteriyi sil</summary><button class="btn" id="dDel" style="margin-top:8px">${esc(c.name)} ve tüm geçmişini sil</button></details>`;
+    <details><summary>Formül ve ücret</summary><div class="row l" style="margin-top:6px"><span class="note" style="margin:0">Ücret (₺)</span><input inputmode="decimal" data-price="${esc(v.id)}" value="${esc(v.price||'')}" style="flex:1"></div><pre class="ftxt">${esc(v.text)}</pre><button class="btn sm" data-del="${esc(v.id)}" style="margin-top:8px">Bu işlem kaydını sil</button></details></div>`}).join(''):'<p class="note">Henüz işlem yok.</p>')+`<details style="margin-top:24px"><summary>Müşteriyi sil</summary><button class="btn" id="dDel" style="margin-top:8px">${esc(c.name)} ve tüm geçmişini sil</button></details>`;
   $('dBack').onclick=()=>{freeUrls();showList()};
   $('dStart').onclick=()=>{S.cust=id;drawWho();go('prova');fRun()};
   $('dAllT').onclick=()=>{$('dAll').value=new Date().toISOString().slice(0,10)};
-  $('dSave').onclick=async()=>{Object.assign(c,{name:$('dName').value.trim()||c.name,tel:$('dTel').value.trim(),note:$('dNote').value,allergy:$('dAll').value});await put('cust',c);await reload();drawWho();fRun();$('dSave').textContent='Kaydedildi';setTimeout(()=>{if($('dSave'))$('dSave').textContent='Kaydet'},1500)};
+  $('dSave').onclick=async()=>{Object.assign(c,{name:$('dName').value.trim()||c.name,tel:$('dTel').value.trim(),note:$('dNote').value,allergy:$('dAll').value,next:$('dNext').value});await put('cust',c);await reload();drawWho();fRun();$('dSave').textContent='Kaydedildi';setTimeout(()=>{if($('dSave'))$('dSave').textContent='Kaydet'},1500)};
   $('dDel').onclick=async()=>{if(!await ask(`${c.name} ve tüm geçmişi silinsin mi?`))return;for(const v of vs)await del('visit',v.id);await del('cust',id);if(S.cust===id)S.cust=null;await reload();drawWho();showList()};
   d.onclick=async e=>{const r=e.target.closest('[data-r]'),vEl=e.target.closest('.visit');
     if(r&&vEl){const v=VIS.find(x=>x.id===vEl.dataset.v);v.result=v.result===r.dataset.r?null:r.dataset.r;await put('visit',v);vEl.querySelectorAll('[data-r]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.r===v.result));await reload();return}
+    const rp=e.target.closest('[data-rep]');if(rp){const v=VIS.find(x=>x.id===rp.dataset.rep);if(v)repeatVisit(v);return}
+    const wa=e.target.closest('[data-wa]');if(wa){const v=VIS.find(x=>x.id===wa.dataset.wa);if(v)shareVisit(v,c);return}
     const cp=e.target.closest('[data-copy]');if(cp){const v=VIS.find(x=>x.id===cp.dataset.copy);try{await navigator.clipboard.writeText(v.text);cp.textContent='Kopyalandı'}catch(_){cp.textContent='Kopyalanamadı'}return}
     const dl=e.target.closest('[data-del]');if(dl){if(!await ask('Bu işlem kaydı silinsin mi?'))return;await del('visit',dl.dataset.del);await reload();detail(id)}};
-  d.onchange=async e=>{const i=e.target;if(!i.dataset.real||!i.files[0])return;const f=i.files[0];i.value='';const v=VIS.find(x=>x.id===i.dataset.real);let bm;try{toast('Fotoğraf açılıyor…');bm=await decodeImage(f)}catch(err){toast('Fotoğraf açılamadı: '+(err.message||''));return}v.real=await snap(bm);await put('visit',v);await reload();detail(id)};
+  d.onchange=async e=>{const i=e.target;if(i.dataset.price){const v=VIS.find(x=>x.id===i.dataset.price);if(v){v.price=parseFloat(i.value.replace(',','.'))||0;await put('visit',v);await reload();toast('Ücret kaydedildi.')}return}if(!i.dataset.real||!i.files[0])return;const f=i.files[0];i.value='';const v=VIS.find(x=>x.id===i.dataset.real);let bm;try{toast('Fotoğraf açılıyor…');bm=await decodeImage(f)}catch(err){toast('Fotoğraf açılamadı: '+(err.message||''));return}v.real=await snap(bm);await put('visit',v);await reload();detail(id)};
   if(edit)$('dName').select()}
 
 /* =================== KATALOG =================== */
@@ -645,8 +666,62 @@ function editModel(id){const m=MODELS.find(x=>x.id===id);if(!m)return;const d=$(
   $('emOk').onclick=async()=>{m.title=$('emT').value.trim();await put('model',m);await reload();close();drawKat()};
   $('emDel').onclick=async()=>{await del('model',m.id);if(S.model===m.id)S.model=null;await reload();close();drawKat();drawWho()};$('emX').onclick=close}
 
+
+/* =================== SALON, ÜCRET, HATIRLATMA, PAYLAŞ, KIRP =================== */
+const SL={name:'',weeks:5,svc:[]};try{Object.assign(SL,JSON.parse(localStorage.getItem('rp_salon')||'{}'))}catch(e){}
+const money=n=>(Math.round(+n||0)).toLocaleString('tr-TR')+' ₺';
+const isoD=d=>new Date(d.getTime()-d.getTimezoneOffset()*6e4).toISOString().slice(0,10);
+const addDays=n=>{const d=new Date();d.setDate(d.getDate()+n);return isoD(d)};
+function drawSalon(){$('slName').value=SL.name||'';$('slWeeks').value=SL.weeks||5;$('slSvc').value=(SL.svc||[]).map(x=>`${x.n} = ${x.p}`).join('\n')}
+$('slSave').onclick=()=>{SL.name=$('slName').value.trim();SL.weeks=Math.max(1,Math.min(26,parseInt($('slWeeks').value)||5));
+  SL.svc=$('slSvc').value.split('\n').map(l=>{const m=l.split('=');return m.length>1?{n:m[0].trim().slice(0,40),p:parseFloat(m[1].replace(/\./g,'').replace(',','.'))||0}:null}).filter(x=>x&&x.n);
+  try{localStorage.setItem('rp_salon',JSON.stringify(SL))}catch(e){}drawSvc();$('slMsg').textContent='Kaydedildi.';setTimeout(()=>$('slMsg').textContent='',1500)};
+function drawSvc(){$('svcChips').innerHTML=(SL.svc||[]).map((x,i)=>`<button class="chip" data-sv="${i}">${esc(x.n)} · ${esc(money(x.p))}</button>`).join('');if(!$('fNext').value)$('fNext').value=addDays((SL.weeks||5)*7)}
+$('svcChips').onclick=e=>{const b=e.target.closest('[data-sv]');if(!b)return;const x=SL.svc[+b.dataset.sv];const cur=parseFloat(($('fPrice').value||'0').replace(',','.'))||0;$('fPrice').value=b.getAttribute('aria-pressed')==='true'?Math.max(0,cur-x.p):cur+x.p;b.setAttribute('aria-pressed',b.getAttribute('aria-pressed')!=='true')};
+const telWa=t=>{let d=String(t||'').replace(/\D/g,'');if(!d)return'';if(d.startsWith('00'))d=d.slice(2);if(d.startsWith('0'))d='90'+d.slice(1);if(d.length===10&&d.startsWith('5'))d='90'+d;return d};
+const waLink=(tel,text)=>`https://wa.me/${telWa(tel)}?text=${encodeURIComponent(text)}`;
+function remindText(c){return`Merhaba ${c.name} Hanım, ${SL.name?SL.name+' olarak ':''}kök boyanızın zamanı yaklaştı. Size uygun bir gün için yazabilirsiniz. İyi günler dileriz.`}
+// ciro ve yaklaşan randevular (Müşteriler sayfasının üstü)
+function drawTop(){const today=isoD(new Date()),mon=today.slice(0,7),vd=v=>isoD(new Date(v.date));
+  const tv=VIS.filter(v=>vd(v)===today),mv=VIS.filter(v=>vd(v).slice(0,7)===mon),sum=a=>a.reduce((s,v)=>s+(+v.price||0),0);
+  $('ciro').hidden=!VIS.length;$('ciro').innerHTML=`<div class="ln"><span>Bugün</span><span>${tv.length} işlem · ${esc(money(sum(tv)))}</span></div><div class="ln"><span>Bu ay</span><span>${mv.length} işlem · ${esc(money(sum(mv)))}</span></div>`;
+  const lim=addDays(7),soon=CUST.filter(c=>c.next&&c.next<=lim).sort((a,b)=>a.next.localeCompare(b.next));
+  $('soon').hidden=!soon.length;$('soon').innerHTML=`<b>Kök zamanı yaklaşanlar</b>`+soon.map(c=>`<div class="item" style="margin-top:8px"><span class="grow"><b>${esc(c.name)}</b><small${c.next<today?' class="err"':''}>${trd(c.next)}${c.next<today?' · geçti':''}</small></span>${c.tel?`<a class="btn sm" href="${esc(waLink(c.tel,remindText(c)))}" target="_blank" rel="noopener">WhatsApp</a>`:'<small>tel yok</small>'}<button class="btn sm" data-done="${esc(c.id)}" title="Listeden çıkar">✓</button></div>`).join('')}
+$('soon').onclick=async e=>{const b=e.target.closest('[data-done]');if(!b)return;const c=CUST.find(x=>x.id===b.dataset.done);if(!c)return;c.next='';await put('cust',c);await reload();drawTop()};
+// önce/sonra görseli ve paylaşım
+async function blobImg(b){const u=URL.createObjectURL(b);try{const im=new Image();im.src=u;await im.decode();return im}finally{setTimeout(()=>URL.revokeObjectURL(u),3000)}}
+async function shareImage(v){const A=v.before&&await blobImg(v.before),B=(v.real||v.after)&&await blobImg(v.real||v.after);if(!A&&!B)throw new Error('Bu işlemde fotoğraf yok');
+  const H=900,ims=[A,B].filter(Boolean),ws=ims.map(i=>Math.round(i.naturalWidth*H/i.naturalHeight)),gap=12,band=110,c=document.createElement('canvas');c.width=ws.reduce((a,b)=>a+b,0)+gap*(ims.length-1);c.height=H+band;
+  const g=c.getContext('2d');g.fillStyle='#ffffff';g.fillRect(0,0,c.width,c.height);let x=0;ims.forEach((im,i)=>{g.drawImage(im,x,0,ws[i],H);const t=ims.length===2?(i?'SONRA':'ÖNCE'):(B?'SONRA':'ÖNCE');g.font='700 40px Figtree,system-ui,sans-serif';const tw=g.measureText(t).width;g.fillStyle='rgba(0,0,0,.5)';g.fillRect(x+20,20,tw+36,62);g.fillStyle='#fff';g.textBaseline='middle';g.fillText(t,x+38,52);x+=ws[i]+gap});
+  g.fillStyle='#b0305a';g.fillRect(0,H,c.width,band);g.fillStyle='#fff';g.textBaseline='middle';g.font='700 46px Figtree,system-ui,sans-serif';g.fillText(SL.name||'Renk Prova',30,H+band/2);g.font='400 32px Figtree,system-ui,sans-serif';g.textAlign='right';g.fillText(`${v.code} · ${trd(v.date)}`,c.width-30,H+band/2);
+  return await new Promise(r=>c.toBlob(r,'image/jpeg',.88))}
+async function shareVisit(v,c){try{const blob=await shareImage(v),file=new File([blob],'once-sonra.jpg',{type:'image/jpeg'}),text=`${c?c.name+' Hanım, ':''}yeni renginiz: ${v.code}. ${SL.name||''}`.trim();
+  if(navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files:[file],text});return}
+  const u=URL.createObjectURL(blob),a=document.createElement('a');a.href=u;a.download='once-sonra.jpg';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),8000);
+  toast('Görsel İndirilenler\'e kaydedildi. WhatsApp\'ta sohbete ekleyip gönderin.');if(c&&c.tel)window.open(waLink(c.tel,text),'_blank')}
+  catch(e){if(e&&e.name==='AbortError')return;toast('Paylaşılamadı: '+((e&&e.message)||''))}}
+// aynısını yap
+function repeatVisit(v){const st=v.state;if(st){Object.assign(F,st.F||{},{pre:true});lv=st.lv??lv;tn=st.tn??tn;lv2=st.lv2??lv2;tn2=st.tn2??tn2;S.om=!!st.om}
+  else{const m=String(v.code).match(/(\d+)\.(\d+)(?:\s*→\s*(\d+)\.(\d+))?/);if(m){lv=+m[1];tn=Math.max(0,TN.findIndex(t=>t.k===m[2]));if(m[3]){S.om=true;lv2=+m[3];tn2=Math.max(0,TN.findIndex(t=>t.k===m[4]))}else S.om=false}if(BR[v.brand])F.brand=v.brand;F.pre=true}
+  if(BR[v.brand])F.brand=v.brand;S.cust=v.cust;drawWho();go('prova');$('work').hidden=false;syncNow();fUI();showTab('formul');$('fPrice').value=v.price||'';toast('Geçen seferki formül yüklendi. Fotoğraf çekmeden de kaydedebilirsiniz.')}
+// kırp / döndür
+const crCv=$('crCv'),crx=crCv.getContext('2d');let crDrag=null;
+function rotC(){if(!orig0)return null;const r=rot%360,c=document.createElement('canvas'),w=orig0.width,h=orig0.height;c.width=r%180?h:w;c.height=r%180?w:h;const g=c.getContext('2d');g.translate(c.width/2,c.height/2);g.rotate(r*Math.PI/180);g.drawImage(orig0,-w/2,-h/2);return c}
+let crSrc=null;function crDraw(){if(!crSrc)return;const s=Math.min(1,1000/Math.max(crSrc.width,crSrc.height));crCv.width=Math.round(crSrc.width*s);crCv.height=Math.round(crSrc.height*s);crx.drawImage(crSrc,0,0,crCv.width,crCv.height);
+  if(crop){const x=crop.x*crCv.width,y=crop.y*crCv.height,w=crop.w*crCv.width,h=crop.h*crCv.height;crx.fillStyle='rgba(0,0,0,.55)';crx.fillRect(0,0,crCv.width,y);crx.fillRect(0,y+h,crCv.width,crCv.height-y-h);crx.fillRect(0,y,x,h);crx.fillRect(x+w,y,crCv.width-x-w,h);crx.strokeStyle='#fff';crx.lineWidth=3;crx.strokeRect(x,y,w,h)}}
+$('crBtn').onclick=()=>{if(!orig0)return;crSrc=rotC();$('crop').classList.add('on');requestAnimationFrame(crDraw)};
+$('crRot').onclick=()=>{rot=(rot+90)%360;crop=null;crSrc=rotC();crDraw()};
+$('crAll').onclick=()=>{crop=null;crDraw()};
+$('crX').onclick=()=>$('crop').classList.remove('on');
+const crPt=e=>{const r=crCv.getBoundingClientRect();return[Math.max(0,Math.min(1,(e.clientX-r.left)/r.width)),Math.max(0,Math.min(1,(e.clientY-r.top)/r.height))]};
+crCv.addEventListener('pointerdown',e=>{crCv.setPointerCapture(e.pointerId);crDrag=crPt(e)});
+crCv.addEventListener('pointermove',e=>{if(!crDrag)return;const[x,y]=crPt(e);crop={x:Math.min(x,crDrag[0]),y:Math.min(y,crDrag[1]),w:Math.abs(x-crDrag[0]),h:Math.abs(y-crDrag[1])};crDraw()});
+crCv.addEventListener('pointerup',()=>{crDrag=null;if(crop&&(crop.w<.05||crop.h<.05))crop=null;crDraw()});
+$('crOk').onclick=async()=>{$('crop').classList.remove('on');const r=rotC();if(!r)return;let out=r;if(crop){out=document.createElement('canvas');out.width=Math.max(1,Math.round(crop.w*r.width));out.height=Math.max(1,Math.round(crop.h*r.height));out.getContext('2d').drawImage(r,crop.x*r.width,crop.y*r.height,out.width,out.height,0,0,out.width,out.height)}
+  F.pre=false;await loadCanvas(out);$('busy').classList.remove('on')};
+
 /* =================== AYARLAR =================== */
-function drawAyar(){drawPin();drawCal();drawStock();fSet();drawBkInfo()}
+function drawAyar(){drawSalon();drawPin();drawCal();drawStock();fSet();drawBkInfo()}
 function fSet(){$('fSet').innerHTML=`<div class="set"><b>Marka</b><b>Oran 1:</b><b>Tüp g/ml</b></div>`+Object.keys(BR).map(k=>`<div class="set"><span>${esc(BR[k].n)}${BR[k].est?' <small class="err">tahmini</small>':''}</span><input inputmode="decimal" data-k="${k}" data-f="r" value="${BR[k].r}" aria-label="${esc(BR[k].n)} oran"><input inputmode="numeric" data-k="${k}" data-f="tube" value="${BR[k].tube}" aria-label="${esc(BR[k].n)} tüp"></div>`).join('')}
 $('fSet').addEventListener('change',e=>{const i=e.target;if(!i.dataset.k)return;const v=parseFloat(i.value.replace(',','.'));if(!(v>0))return;BR[i.dataset.k][i.dataset.f]=v;if(i.dataset.f==='r')BR[i.dataset.k].est=false;
   try{const o={};for(const k in BR)o[k]={r:BR[k].r,tube:BR[k].tube,est:BR[k].est};localStorage.setItem('rp_set',JSON.stringify(o))}catch(e){}fSet();fRun()});
@@ -673,7 +748,7 @@ const unb64=async u=>u?await(await fetch(u)).blob():null;
 let dl=null;
 $('bkSave').onclick=async()=>{const m=$('bkMsg');m.textContent='Hazırlanıyor…';try{
   // satır satır yedek (her kayıt ayrı satır): büyük arşivde telefon belleğini zorlamaz
-  const parts=[JSON.stringify({app:'renk-prova',v:2,date:new Date().toISOString(),brands:JSON.parse(localStorage.getItem('rp_set')||'{}'),calib:CAL,stock:STOCK})+'\n'];
+  const parts=[JSON.stringify({app:'renk-prova',v:2,date:new Date().toISOString(),brands:JSON.parse(localStorage.getItem('rp_set')||'{}'),salon:SL,calib:CAL,stock:STOCK})+'\n'];
   for(const c of CUST)parts.push(JSON.stringify({t:'cust',d:c})+'\n');
   for(const v of VIS)parts.push(JSON.stringify({t:'visit',d:{...v,before:v.before&&await b64(v.before),after:v.after&&await b64(v.after),real:v.real&&await b64(v.real)}})+'\n');
   for(const x of MODELS)parts.push(JSON.stringify({t:'model',d:{...x,img:x.img&&await b64(x.img)}})+'\n');
@@ -685,8 +760,8 @@ $('bkSave').onclick=async()=>{const m=$('bkMsg');m.textContent='Hazırlanıyor�
 const okId=x=>typeof x==='string'&&x.length<80;
 const mergeById=(a,b)=>{const m=new Map((a||[]).map(x=>[x.id,x]));for(const x of b||[])if(x&&okId(x.id))m.set(x.id,x);return[...m.values()]};
 async function restoreRec(t,d,cnt){if(!d||!okId(d.id))return;
-  if(t==='cust'){await put('cust',{id:d.id,name:String(d.name||''),tel:String(d.tel||''),note:String(d.note||''),allergy:String(d.allergy||''),created:String(d.created||'')});cnt.c++}
-  else if(t==='visit'){await put('visit',{...d,cust:String(d.cust||''),code:String(d.code||''),tech:String(d.tech||''),text:String(d.text||''),date:String(d.date||new Date().toISOString()),before:await unb64(d.before),after:await unb64(d.after),real:await unb64(d.real)});cnt.v++}
+  if(t==='cust'){await put('cust',{id:d.id,name:String(d.name||''),tel:String(d.tel||''),note:String(d.note||''),allergy:String(d.allergy||''),next:String(d.next||''),created:String(d.created||'')});cnt.c++}
+  else if(t==='visit'){await put('visit',{...d,price:+d.price||0,cust:String(d.cust||''),code:String(d.code||''),tech:String(d.tech||''),text:String(d.text||''),date:String(d.date||new Date().toISOString()),before:await unb64(d.before),after:await unb64(d.after),real:await unb64(d.real)});cnt.v++}
   else if(t==='model'){const img=await unb64(d.img);if(img){await put('model',{id:d.id,title:String(d.title||''),tag:String(d.tag||'Orta'),img});cnt.m++}}}
 async function* lines(file){const r=file.stream().pipeThrough(new TextDecoderStream()).getReader();let buf='';for(;;){const{value,done}=await r.read();if(done)break;buf+=value;let i;while((i=buf.indexOf('\n'))>=0){const ln=buf.slice(0,i);buf=buf.slice(i+1);if(ln.trim())yield ln}}if(buf.trim())yield buf}
 $('bkIn').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;const m=$('bkMsg');try{
@@ -695,6 +770,7 @@ $('bkIn').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)r
   m.textContent='Yükleniyor…';const cnt={c:0,v:0,m:0};
   if(head.v===2){for await(const ln of it){try{const r=JSON.parse(ln);await restoreRec(r.t,r.d,cnt)}catch(_){}}}
   else{for(const c of head.cust||[])await restoreRec('cust',c,cnt);for(const v of head.visit||[])await restoreRec('visit',v,cnt);for(const x of head.model||[])await restoreRec('model',x,cnt)}
+  if(head.salon&&!SL.name)try{Object.assign(SL,head.salon);localStorage.setItem('rp_salon',JSON.stringify(SL))}catch(_){}
   if(head.calib)await kvSet('calib',mergeById(CAL,head.calib));if(head.stock)await kvSet('stock',mergeById(STOCK,head.stock));
   if(head.brands)try{const cur=JSON.parse(localStorage.getItem('rp_set')||'{}');localStorage.setItem('rp_set',JSON.stringify({...head.brands,...cur}))}catch(_){}
   await reload();drawAyar();m.textContent=`Yedek yüklendi: ${cnt.c} müşteri, ${cnt.v} işlem, ${cnt.m} model.`}catch(err){m.textContent='Bu dosya Renk Prova yedeği değil ya da bozuk.'}};
@@ -721,7 +797,7 @@ $('pinSet').onclick=()=>showLock(getPin()?'chg':'set1');$('lockX').onclick=()=>$
 let hidAt=0;document.addEventListener('visibilitychange',()=>{if(document.hidden)hidAt=Date.now();else if(getPin()&&Date.now()-hidAt>120000&&hidAt)showLock('open')});
 
 /* ---------- başlat ---------- */
-syncNow();fUI();
+syncNow();fUI();drawSvc();
 (async()=>{if(getPin())showLock('open');drawPin();await dbOpen();try{await reload()}catch(e){}drawWho();syncNow();fRun();
   try{const k=localStorage.getItem('rp_keep');if(k!==null)$('keepPh').checked=k==='1'}catch(e){}})();
 if('serviceWorker'in navigator&&!window.claude&&/^(https:|http:\/\/localhost)/.test(location.href)){navigator.serviceWorker.register('sw.js').catch(()=>{});
