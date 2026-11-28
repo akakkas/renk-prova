@@ -265,8 +265,10 @@ pre.ftxt{white-space:pre-wrap;font:13px/1.45 Figtree,system-ui,sans-serif;backgr
     <p class="note">Uygulama açılırken ve 2 dakikadan uzun arka planda kalınca kilitlenir.</p></div>
 
   <div class="card"><h3>Kartela</h3>
-    <p class="note">Kartelanızı müşteriyi çektiğiniz yerde, aynı ışıkta çekin. Tutama dokunun, markayı ve numarayı seçip Ekle'ye basın; sonra sıradaki tutama dokunun. Her marka için en az 3 tutam (farklı seviyelerden). Saç ölçülürken kartelanızdaki en yakın tutamlar gösterilir.</p>
+    <p class="note">Kartelanızı müşteriyi çektiğiniz yerde, aynı ışıkta çekin. Önce kartelanın beyaz kartonuna dokunup ışık profilini kaydedin. Sonra tutama dokunun, markayı ve numarayı seçip Ekle'ye basın; sonra sıradaki tutama dokunun. Her marka için en az 3 tutam (farklı seviyelerden). Saç ölçülürken kartelanızdaki en yakın tutamlar gösterilir.</p>
     <div class="row l" style="margin-top:8px"><label class="btn">Kartela fotoğrafı<input id="calIn" type="file" accept="image/*" hidden></label><button class="btn" id="calClear">Kalibrasyonu sil</button></div>
+    <div class="row l" style="margin-top:8px"><button class="chip" id="litPick" aria-pressed="false" hidden>Işık profili: kartelanın beyaz zeminine dokun</button></div>
+    <p class="note" id="litInfo"></p>
     <canvas id="calCv" class="calcv" hidden></canvas>
     <div id="calForm" hidden><div class="lab">Marka</div><div class="grp" id="calB"></div><div class="lab">Dokunduğunuz tutamın numarası</div><div class="grp" id="calL"></div><div class="grp" id="calT" style="margin-top:6px"></div><div class="row l" style="margin-top:8px"><button class="btn pri" id="calAdd">Ekle</button></div></div>
     <div class="likes" id="calList" style="margin-top:10px"></div></div>
@@ -316,8 +318,8 @@ const all=async s=>DB.ok?await tx(s,'readonly',x=>x.getAll()):[...DB.mem[s].valu
 const del=async(s,id)=>{if(DB.ok)await tx(s,'readwrite',x=>x.delete(id));else DB.mem[s].delete(id)};
 const kvGet=async(k,d)=>{const a=(await all('kv')).find(x=>x.id===k);return a?a.v:d};
 const kvSet=(k,v)=>put('kv',{id:k,v});
-let CUST=[],VIS=[],MODELS=[],CAL=[],STOCK=[];
-async function reload(){CUST=await all('cust');VIS=(await all('visit')).sort((a,b)=>b.date.localeCompare(a.date));MODELS=await all('model');CAL=await kvGet('calib',[]);STOCK=await kvGet('stock',[])}
+let CUST=[],VIS=[],MODELS=[],CAL=[],STOCK=[],LIGHT=null;
+async function reload(){CUST=await all('cust');VIS=(await all('visit')).sort((a,b)=>b.date.localeCompare(a.date));MODELS=await all('model');CAL=await kvGet('calib',[]);STOCK=await kvGet('stock',[]);LIGHT=await kvGet('light',null)}
 
 /* ---------- renk matematiği ---------- */
 const LV=[,{n:'Siyah',L:14},{n:'Çok koyu kestane',L:18},{n:'Koyu kestane',L:22},{n:'Kestane',L:27},{n:'Açık kestane',L:32},{n:'Koyu kumral',L:38},{n:'Kumral',L:45},{n:'Açık kumral',L:54},{n:'Koyu sarı',L:64},{n:'Açık sarı',L:74}];
@@ -411,7 +413,7 @@ async function loadCanvas(bmp){$('busy').textContent='Fotoğraf açılıyor…';
   try{
     const s=Math.min(1,1280/Math.max(bmp.width,bmp.height));W=Math.round(bmp.width*s);H=Math.round(bmp.height*s);
     cv.width=mk.width=W;cv.height=mk.height=H;cx.drawImage(bmp,0,0,W,H);
-    base=cx.getImageData(0,0,W,H);wbOn=false;prep(base.data);lastRows=null;zoneLv=null;F.pre=false;
+    base=cx.getImageData(0,0,W,H);if(LIGHT&&LIGHT.on!==false){const d=base.data;for(let i=0;i<d.length;i+=4){d[i]=Math.min(255,d[i]*LIGHT.f[0]);d[i+1]=Math.min(255,d[i+1]*LIGHT.f[1]);d[i+2]=Math.min(255,d[i+2]*LIGHT.f[2])}cx.putImageData(base,0,0)}wbOn=false;prep(base.data);lastRows=null;zoneLv=null;F.pre=false;
     $('empty').hidden=true;cv.hidden=false;$('work').hidden=false;$('yeni').hidden=false;$('crBtn').hidden=false;document.body.classList.toggle('stick',mode==='renk');fit();
     $('busy').textContent='Saç bulunuyor…';ai=null;undo=[];
     try{ai=await hairMask(cv,W,H);setMask(ai);$('segNote').textContent='Pembe alan saç olarak seçildi. Eksik yeri parmakla ekleyin, taşan yeri silin.'}
@@ -779,17 +781,29 @@ $('crOk').onclick=async()=>{$('crop').classList.remove('on');const r=rotC();if(!
   F.pre=false;await loadCanvas(out);$('busy').classList.remove('on')};
 
 /* =================== AYARLAR =================== */
-function drawAyar(){drawSalon();drawPin();drawCal();drawStock();fSet();drawBkInfo()}
+function drawAyar(){drawSalon();drawLit();drawPin();drawCal();drawStock();fSet();drawBkInfo()}
 function fSet(){$('fSet').innerHTML=`<div class="set"><b>Marka</b><b>Oran 1:</b><b>Tüp g/ml</b></div>`+Object.keys(BR).map(k=>`<div class="set"><span>${esc(BR[k].n)}${BR[k].est?' <small class="err">tahmini</small>':''}</span><input inputmode="decimal" data-k="${k}" data-f="r" value="${BR[k].r}" aria-label="${esc(BR[k].n)} oran"><input inputmode="numeric" data-k="${k}" data-f="tube" value="${BR[k].tube}" aria-label="${esc(BR[k].n)} tüp"></div>`).join('')}
 $('fSet').addEventListener('change',e=>{const i=e.target;if(!i.dataset.k)return;const v=parseFloat(i.value.replace(',','.'));if(!(v>0))return;BR[i.dataset.k][i.dataset.f]=v;if(i.dataset.f==='r')BR[i.dataset.k].est=false;
   try{const o={};for(const k in BR)o[k]={r:BR[k].r,tube:BR[k].tube,est:BR[k].est};localStorage.setItem('rp_set',JSON.stringify(o))}catch(e){}fSet();fRun()});
 // kartela
 let calImg=null,calPt=null,calL=7,calT=0,calBr=null;const cc=$('calCv'),ccx=cc.getContext('2d',{willReadFrequently:true});
-$('calIn').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;let bm;try{bm=await decodeImage(f)}catch(err){toast('Kartela fotoğrafı açılamadı: '+(err.message||''));return}const s=Math.min(1,1200/Math.max(bm.width,bm.height));cc.width=Math.round(bm.width*s);cc.height=Math.round(bm.height*s);ccx.drawImage(bm,0,0,cc.width,cc.height);calImg=ccx.getImageData(0,0,cc.width,cc.height);cc.hidden=false;calPt=null;$('calForm').hidden=true};
-cc.addEventListener('pointerdown',e=>{if(!calImg)return;const[x,y]=pt(e,cc,cc.width,cc.height);const X=x|0,Y=y|0,o=[0,0,0];let L=0,A=0,B=0,n=0;
-  for(let j=-7;j<=7;j++)for(let i=-7;i<=7;i++){const xx=X+i,yy=Y+j;if(xx<0||yy<0||xx>=cc.width||yy>=cc.height)continue;const p=(yy*cc.width+xx)*4;toLab(calImg.data[p],calImg.data[p+1],calImg.data[p+2],o,0);L+=o[0];A+=o[1];B+=o[2];n++}
+$('calIn').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;let bm;try{bm=await decodeImage(f)}catch(err){toast('Kartela fotoğrafı açılamadı: '+(err.message||''));return}const s=Math.min(1,1200/Math.max(bm.width,bm.height));cc.width=Math.round(bm.width*s);cc.height=Math.round(bm.height*s);ccx.drawImage(bm,0,0,cc.width,cc.height);calImg=ccx.getImageData(0,0,cc.width,cc.height);cc.hidden=false;calPt=null;$('calForm').hidden=true;drawLit();if(!LIGHT)toast('Önce kartelanın beyaz kartonuna dokunarak ışık profilini kaydedin, sonra tutamlara geçin.'),litMode=true,$('litPick').setAttribute('aria-pressed',true)};
+cc.addEventListener('pointerdown',e=>{if(!calImg)return;const[x,y]=pt(e,cc,cc.width,cc.height);const X=x|0,Y=y|0;if(litMode){setLight(X,Y);return}const o=[0,0,0];let L=0,A=0,B=0,n=0,R=0,G=0,Bl=0;
+  for(let j=-7;j<=7;j++)for(let i=-7;i<=7;i++){const xx=X+i,yy=Y+j;if(xx<0||yy<0||xx>=cc.width||yy>=cc.height)continue;const p=(yy*cc.width+xx)*4;R+=calImg.data[p];G+=calImg.data[p+1];Bl+=calImg.data[p+2];n++}
   const th=document.createElement('canvas');th.width=th.height=46;th.getContext('2d').drawImage(cc,Math.max(0,X-12),Math.max(0,Y-12),24,24,0,0,46,46);
-  calPt={L:L/n,a:A/n,b:B/n,img:th.toDataURL('image/jpeg',.8)};ccx.putImageData(calImg,0,0);ccx.strokeStyle='#fff';ccx.lineWidth=3;ccx.strokeRect(X-9,Y-9,18,18);ccx.strokeStyle='#b0305a';ccx.strokeRect(X-12,Y-12,24,24);$('calForm').hidden=false;drawCalForm()});
+  const rgb=[R/n,G/n,Bl/n];calPt={...labOf(rgb),rgb,img:th.toDataURL('image/jpeg',.8)};ccx.putImageData(calImg,0,0);ccx.strokeStyle='#fff';ccx.lineWidth=3;ccx.strokeRect(X-9,Y-9,18,18);ccx.strokeStyle='#b0305a';ccx.strokeRect(X-12,Y-12,24,24);$('calForm').hidden=false;drawCalForm()});
+let litMode=false;
+function labOf(rgb){const f=LIGHT&&LIGHT.on!==false?LIGHT.f:[1,1,1],o=[0,0,0];toLab(Math.min(255,rgb[0]*f[0])|0,Math.min(255,rgb[1]*f[1])|0,Math.min(255,rgb[2]*f[2])|0,o,0);return{L:o[0],a:o[1],b:o[2]}}
+async function relabel(){for(const p of CAL)if(p.rgb)Object.assign(p,labOf(p.rgb));await kvSet('calib',CAL)}
+async function setLight(X,Y){let R=0,G=0,B=0,n=0;for(let j=-8;j<=8;j++)for(let i=-8;i<=8;i++){const xx=X+i,yy=Y+j;if(xx<0||yy<0||xx>=cc.width||yy>=cc.height)continue;const p=(yy*cc.width+xx)*4;R+=calImg.data[p];G+=calImg.data[p+1];B+=calImg.data[p+2];n++}
+  R/=n;G/=n;B/=n;if(Math.min(R,G,B)<90){toast('Burası beyaz değil gibi. Kartelanın beyaz kartonuna dokunun.');return}
+  const t=(R+G+B)/3;LIGHT={f:[t/R,t/G,t/B],date:new Date().toISOString(),on:true,warm:Math.round((R-B)/t*100)};await kvSet('light',LIGHT);await relabel();litMode=false;$('litPick').setAttribute('aria-pressed',false);drawLit();drawCal();syncNow();render();
+  toast(`Işık profili kaydedildi${LIGHT.warm>6?' (dükkân ışığı sarımsı)':LIGHT.warm<-6?' (dükkân ışığı mavimsi)':''}. Yeni müşteri fotoğraflarına uygulanacak.`)}
+function drawLit(){$('litPick').hidden=!calImg;if(!LIGHT){$('litInfo').textContent='Işık profili yok. Kartela fotoğrafında beyaz zemine dokunarak dükkân ışığını kaydedin.';return}
+  $('litInfo').innerHTML=`Işık profili: ${trd(LIGHT.date)}${LIGHT.warm>6?' · sarımsı ışık':LIGHT.warm<-6?' · mavimsi ışık':' · nötr ışık'} · <label style="display:inline-flex;gap:6px;align-items:center"><input type="checkbox" id="litOn" ${LIGHT.on!==false?'checked':''} style="width:18px;height:18px"> müşteri fotoğraflarına uygula</label> · <button class="chip" id="litDel" style="min-height:32px">sil</button>`;
+  $('litOn').onchange=async()=>{LIGHT.on=$('litOn').checked;await kvSet('light',LIGHT);await relabel();drawCal();syncNow();render()};
+  $('litDel').onclick=async()=>{if(!await ask('Işık profili silinsin mi?'))return;LIGHT=null;await kvSet('light',null);await relabel();drawLit();drawCal();syncNow();render()}}
+$('litPick').onclick=()=>{litMode=!litMode;$('litPick').setAttribute('aria-pressed',litMode);if(litMode)toast('Kartela fotoğrafında beyaz kartona dokunun.')};
 function drawCalForm(){if(!calBr)calBr=F.brand;$('calB').innerHTML=Object.keys(BR).map(k=>`<button class="chip" data-b="${k}" aria-pressed="${k===calBr}">${esc(BR[k].n)}</button>`).join('');$('calL').innerHTML=LVC.map(x=>`<button class="chip" data-l="${x.v}" aria-pressed="${x.v===calL}">${x.t}</button>`).join('');$('calT').innerHTML=TN.map((t,i)=>`<button class="chip" data-t="${i}" aria-pressed="${i===calT}">.${t.k} ${t.n}</button>`).join('')}
 $('calB').onclick=e=>{const b=e.target.closest('[data-b]');if(b){calBr=b.dataset.b;drawCalForm()}};
 $('calL').onclick=e=>{const b=e.target.closest('[data-l]');if(b){calL=+b.dataset.l;drawCalForm()}};$('calT').onclick=e=>{const b=e.target.closest('[data-t]');if(b){calT=+b.dataset.t;drawCalForm()}};
@@ -809,7 +823,7 @@ const unb64=async u=>u?await(await fetch(u)).blob():null;
 let dl=null;
 $('bkSave').onclick=async()=>{const m=$('bkMsg');m.textContent='Hazırlanıyor…';try{
   // satır satır yedek (her kayıt ayrı satır): büyük arşivde telefon belleğini zorlamaz
-  const parts=[JSON.stringify({app:'renk-prova',v:2,date:new Date().toISOString(),brands:JSON.parse(localStorage.getItem('rp_set')||'{}'),salon:SL,calib:CAL,stock:STOCK})+'\n'];
+  const parts=[JSON.stringify({app:'renk-prova',v:2,date:new Date().toISOString(),brands:JSON.parse(localStorage.getItem('rp_set')||'{}'),salon:SL,calib:CAL,stock:STOCK,light:LIGHT})+'\n'];
   for(const c of CUST)parts.push(JSON.stringify({t:'cust',d:c})+'\n');
   for(const v of VIS)parts.push(JSON.stringify({t:'visit',d:{...v,before:v.before&&await b64(v.before),after:v.after&&await b64(v.after),real:v.real&&await b64(v.real)}})+'\n');
   for(const x of MODELS)parts.push(JSON.stringify({t:'model',d:{...x,img:x.img&&await b64(x.img)}})+'\n');
@@ -832,6 +846,7 @@ $('bkIn').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)r
   if(head.v===2){for await(const ln of it){try{const r=JSON.parse(ln);await restoreRec(r.t,r.d,cnt)}catch(_){}}}
   else{for(const c of head.cust||[])await restoreRec('cust',c,cnt);for(const v of head.visit||[])await restoreRec('visit',v,cnt);for(const x of head.model||[])await restoreRec('model',x,cnt)}
   if(head.salon&&!SL.name)try{Object.assign(SL,head.salon);localStorage.setItem('rp_salon',JSON.stringify(SL))}catch(_){}
+  if(head.light&&!LIGHT){LIGHT=head.light;await kvSet('light',LIGHT)}
   if(head.calib)await kvSet('calib',mergeById(CAL,head.calib));if(head.stock)await kvSet('stock',mergeById(STOCK,head.stock));
   if(head.brands)try{const cur=JSON.parse(localStorage.getItem('rp_set')||'{}');localStorage.setItem('rp_set',JSON.stringify({...head.brands,...cur}))}catch(_){}
   await reload();drawAyar();m.textContent=`Yedek yüklendi: ${cnt.c} müşteri, ${cnt.v} işlem, ${cnt.m} model.`}catch(err){m.textContent='Bu dosya Renk Prova yedeği değil ya da bozuk.'}};
