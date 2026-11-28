@@ -316,6 +316,23 @@ $('start').oninput=()=>{S.start=+$('start').value;later()};
 document.querySelector('.tabs').onclick=e=>{const b=e.target.closest('[data-t]');if(!b)return;mode=b.dataset.t;document.querySelectorAll('.tabs button').forEach(x=>x.setAttribute('aria-selected',x===b));document.querySelectorAll('.pane').forEach(p=>p.classList.toggle('on',p.id==='p-'+mode));if(mode==='olcum')measure();if(mode==='formul')fPrefill();render()};
 function showTab(t){document.querySelector(`.tabs [data-t=${t}]`).click()}
 
+
+/* ---------- fotoğraf çözme: JPEG/PNG, büyük foto, HEIC (Samsung/iPhone) ---------- */
+function toCanvas(src,max=2400){const w=src.width||src.naturalWidth,h=src.height||src.naturalHeight;if(!w||!h)throw new Error('boyut yok');const s=Math.min(1,max/Math.max(w,h)),c=document.createElement('canvas');c.width=Math.round(w*s);c.height=Math.round(h*s);c.getContext('2d').drawImage(src,0,0,c.width,c.height);if(src.close)src.close();return c}
+const imgEl=f=>new Promise((res,rej)=>{const u=URL.createObjectURL(f),im=new Image();im.onload=()=>{res(im);setTimeout(()=>URL.revokeObjectURL(u),2000)};im.onerror=()=>{URL.revokeObjectURL(u);rej(new Error('img'))};im.src=u});
+let heifLib=null;
+async function heic(file,max){if(!heifLib){const m=await import('./heif.mjs'),f=m.default||m;heifLib=typeof f==='function'?await f():f;if(heifLib&&heifLib.ready)await heifLib.ready}
+  const dec=new heifLib.HeifDecoder(),data=dec.decode(new Uint8Array(await file.arrayBuffer()));if(!data||!data.length)throw new Error('heic çözülemedi');
+  const im=data[0],w=im.get_width(),h=im.get_height(),c=document.createElement('canvas');c.width=w;c.height=h;const g=c.getContext('2d'),id=g.createImageData(w,h);
+  await new Promise((res,rej)=>im.display(id,d=>d?res():rej(new Error('heic görüntü yok'))));g.putImageData(id,0,0);return toCanvas(c,max)}
+async function decodeImage(file,max=2400){const head=new Uint8Array(await file.slice(0,16).arrayBuffer()),brand=String.fromCharCode(...head.slice(8,12)),errs=[];
+  const isHeic=/hei[cf]/i.test(file.type)||/\.hei[cf]$/i.test(file.name||'')||/^(heic|heix|hevc|heim|heis|mif1|msf1|hevx)$/.test(brand);
+  if(!isHeic){try{return toCanvas(await createImageBitmap(file,{imageOrientation:'from-image'}),max)}catch(e){errs.push('a:'+e.name)}
+    try{return toCanvas(await imgEl(file),max)}catch(e){errs.push('b:'+e.message)}
+    try{return toCanvas(await createImageBitmap(file,{resizeWidth:1600,resizeQuality:'high'}),max)}catch(e){errs.push('c:'+e.name)}}
+  try{return await heic(file,max)}catch(e){errs.push('h:'+(e.message||e))}
+  if(isHeic){try{return toCanvas(await imgEl(file),max)}catch(e){errs.push('b:'+e.message)}}
+  const er=new Error(errs.join(' / '));er.info=`${file.type||'tür yok'} · ${(file.size/1048576).toFixed(1)} MB${brand.trim()?' · '+brand.trim():''}`;throw er}
 /* ---------- yapay zekâ: saç bulma (telefonun içinde) ---------- */
 async function getSeg(){if(seg)return seg;const m=await import('./vision_bundle.mjs');const fs=await m.FilesetResolver.forVisionTasks(new URL('./wasm',location.href).href);
   const j=await(await fetch(new URL('./models/hair.json',location.href))).json(),bin=atob(j.b64),buf=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)buf[i]=bin.charCodeAt(i);
@@ -325,7 +342,7 @@ async function hairMask(canvas,w,h){const sg=await getSeg();let out=null;sg.segm
 async function load(file){
   if(!file)return;$('busy').textContent='Fotoğraf açılıyor…';$('busy').classList.add('on');
   try{
-    const bmp=await createImageBitmap(file,{imageOrientation:'from-image'});
+    const bmp=await decodeImage(file);
     const s=Math.min(1,1280/Math.max(bmp.width,bmp.height));W=Math.round(bmp.width*s);H=Math.round(bmp.height*s);
     cv.width=mk.width=W;cv.height=mk.height=H;cx.drawImage(bmp,0,0,W,H);
     base=cx.getImageData(0,0,W,H);wbOn=false;prep(base.data);lastRows=null;zoneLv=null;F.pre=false;
@@ -334,7 +351,7 @@ async function load(file){
     try{ai=await hairMask(cv,W,H);setMask(ai);$('segNote').textContent='Pembe alan saç olarak seçildi. Eksik yeri parmakla ekleyin, taşan yeri silin.'}
     catch(err){console.log(err);mx.clearRect(0,0,W,H);$('segNote').innerHTML='<span class="err">Otomatik saç bulma bu cihazda açılamadı.</span> Saçı parmağınızla boyayarak seçin.';showTab('secim')}
     stats();render();fRun();
-  }catch(err){$('busy').textContent='Fotoğraf açılamadı';console.log(err);setTimeout(()=>$('busy').classList.remove('on'),1500);return}
+  }catch(err){console.log(err);$('busy').innerHTML=`<div><b>Fotoğraf açılamadı.</b><div class="why">${esc(err.info||'')}<br>${esc(err.message||'')}</div><div class="why">Bu ekranın görüntüsünü gönderin. Dokununca kapanır.</div></div>`;$('busy').onclick=()=>{$('busy').classList.remove('on');$('busy').onclick=null};return}
   $('busy').classList.remove('on');
 }
 function prep(d){Lab=new Float32Array(W*H*3);src=new Uint8ClampedArray(d);for(let i=0,j=0;i<d.length;i+=4,j+=3)toLab(d[i],d[i+1],d[i+2],Lab,j)}
@@ -395,7 +412,7 @@ function measure(){if(!src)return;const a=mx.getImageData(0,0,W,H).data,L=[],A=[
 
 /* ---------- örnek fotoğraftan hedef renk ---------- */
 $('refIn').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;const box2=$('refBox');box2.hidden=false;box2.textContent='Örnek fotoğraf okunuyor…';
-  try{const bmp=await createImageBitmap(f,{imageOrientation:'from-image'}),s=Math.min(1,640/Math.max(bmp.width,bmp.height)),w=Math.round(bmp.width*s),h=Math.round(bmp.height*s),c=document.createElement('canvas');c.width=w;c.height=h;const g=c.getContext('2d',{willReadFrequently:true});g.drawImage(bmp,0,0,w,h);
+  try{const bmp=await decodeImage(f),s=Math.min(1,640/Math.max(bmp.width,bmp.height)),w=Math.round(bmp.width*s),h=Math.round(bmp.height*s),c=document.createElement('canvas');c.width=w;c.height=h;const g=c.getContext('2d',{willReadFrequently:true});g.drawImage(bmp,0,0,w,h);
     const m=await hairMask(c,w,h),d=g.getImageData(0,0,w,h).data,L=[],A=[],B=[],Y=[],o=[0,0,0];for(let i=0;i<w*h;i++)if(m[i]>170){toLab(d[i*4],d[i*4+1],d[i*4+2],o,0);L.push(o[0]);A.push(o[1]);B.push(o[2]);Y.push(i/w|0)}const Ys=Y.slice().sort((x,y)=>x-y),y0=Ys[Ys.length*.02|0]||0,y1=Ys[Ys.length*.98|0]||h;
     if(L.length<300){box2.innerHTML='<span class="err">Örnek fotoğrafta saç bulunamadı.</span>';return}
     const zm=(f0,f1)=>{const q=[[],[],[]];for(let k=0;k<L.length;k++){const f=(Y[k]-y0)/Math.max(1,y1-y0);if(f>=f0&&f<f1){q[0].push(L[k]);q[1].push(A[k]);q[2].push(B[k])}}return q[0].length>50?q.map(v=>{v.sort((x,y)=>x-y);return v[v.length>>1]}):null};
@@ -407,7 +424,7 @@ $('refIn').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)
     box2.innerHTML=`<div class="ref"><span></span><div><b>Örnek fotoğraf: ${multi?'çok tonlu (ombre/sombre)':'tek renk'}</b><div class="why">Kök ${esc(code(REF.root.l,REF.root.t))} · uçlar ${esc(code(REF.tip.l,REF.tip.t))} · ağırlıklı ton ${esc(code(big.l,big.t))}</div><div class="why">Instagram filtreleri rengi kaydırır; kartelayla kontrol edin.</div></div></div><div class="row l" style="margin-top:8px"><button class="chip" id="refOm" aria-pressed="${multi}">Ombre uygula</button><button class="chip" id="refSg" aria-pressed="${!multi}">Tek renk uygula</button></div>`;box2.querySelector('span').replaceWith(th);
     const apply=om=>{S.om=om;if(om){lv=REF.root.l;tn=REF.root.t;lv2=REF.tip.l;tn2=REF.tip.t}else{lv=REF.single.l;tn=REF.single.t}$('refOm').setAttribute('aria-pressed',om);$('refSg').setAttribute('aria-pressed',!om);changed();$('stage').scrollIntoView({behavior:'smooth',block:'start'})};
     $('refOm').onclick=()=>apply(true);$('refSg').onclick=()=>apply(false);
-    changed();$('stage').scrollIntoView({behavior:'smooth',block:'start'})}catch(err){console.log(err);box2.innerHTML='<span class="err">Örnek fotoğraf okunamadı.</span>'}};
+    changed();$('stage').scrollIntoView({behavior:'smooth',block:'start'})}catch(err){console.log(err);box2.innerHTML=`<span class="err">Örnek fotoğraf okunamadı.</span><div class="why">${esc(err.info||'')} ${esc(err.message||'')}</div>`}};
 
 /* ---------- beğenilenler ---------- */
 const liked=[];
@@ -558,7 +575,7 @@ function detail(id,edit){freeUrls();const c=CUST.find(x=>x.id===id);if(!c)return
     if(r&&vEl){const v=VIS.find(x=>x.id===vEl.dataset.v);v.result=v.result===r.dataset.r?null:r.dataset.r;await put('visit',v);vEl.querySelectorAll('[data-r]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.r===v.result));await reload();return}
     const cp=e.target.closest('[data-copy]');if(cp){const v=VIS.find(x=>x.id===cp.dataset.copy);try{await navigator.clipboard.writeText(v.text);cp.textContent='Kopyalandı'}catch(_){cp.textContent='Kopyalanamadı'}return}
     const dl=e.target.closest('[data-del]');if(dl){if(!await ask('Bu işlem kaydı silinsin mi?'))return;await del('visit',dl.dataset.del);await reload();detail(id)}};
-  d.onchange=async e=>{const i=e.target;if(!i.dataset.real||!i.files[0])return;const v=VIS.find(x=>x.id===i.dataset.real),bm=await createImageBitmap(i.files[0],{imageOrientation:'from-image'}),t=document.createElement('canvas');t.width=bm.width;t.height=bm.height;t.getContext('2d').drawImage(bm,0,0);v.real=await snap(t);await put('visit',v);await reload();detail(id)};
+  d.onchange=async e=>{const i=e.target;if(!i.dataset.real||!i.files[0])return;const v=VIS.find(x=>x.id===i.dataset.real),bm=await decodeImage(i.files[0]),t=document.createElement('canvas');t.width=bm.width;t.height=bm.height;t.getContext('2d').drawImage(bm,0,0);v.real=await snap(t);await put('visit',v);await reload();detail(id)};
   if(edit)$('dName').select()}
 
 /* =================== KATALOG =================== */
@@ -566,7 +583,7 @@ const KL=['Tümü','Kısa','Orta','Uzun','Renk'];let katF=0,vList=[];
 function drawKat(){freeUrls();$('katFilter').innerHTML=KL.map((t,i)=>`<button class="chip" data-k="${i}" aria-pressed="${i===katF}">${t}</button>`).join('');
   vList=MODELS.filter(m=>!katF||m.tag===KL[katF]);$('katGrid').innerHTML=vList.length?vList.map((m,i)=>`<button data-i="${i}"><img src="${ou(m.img)}" alt="${esc(m.title)}">${esc(m.title||'')} <small>${esc(m.tag||'')}</small></button>`).join(''):'<p class="note">Henüz model yok. Beğendiğiniz kesim ve renk fotoğraflarını ekleyin.</p>'}
 $('katFilter').onclick=e=>{const b=e.target.closest('[data-k]');if(b){katF=+b.dataset.k;drawKat()}};
-$('katIn').onchange=async e=>{const fs=[...e.target.files];e.target.value='';for(const f of fs){const bm=await createImageBitmap(f,{imageOrientation:'from-image'}),t=document.createElement('canvas');t.width=bm.width;t.height=bm.height;t.getContext('2d').drawImage(bm,0,0);
+$('katIn').onchange=async e=>{const fs=[...e.target.files];e.target.value='';for(const f of fs){const bm=await decodeImage(f),t=document.createElement('canvas');t.width=bm.width;t.height=bm.height;t.getContext('2d').drawImage(bm,0,0);
   await put('model',{id:uid(),title:f.name.replace(/\.[^.]+$/,'').slice(0,30),tag:KL[katF]||'Orta',img:await snap(t,1100)})}await reload();drawKat();if(fs.length)editModel(MODELS[MODELS.length-1]?.id)};
 let vIdx=0;
 $('katGrid').onclick=e=>{const b=e.target.closest('[data-i]');if(!b)return;vIdx=+b.dataset.i;$('vStrip').innerHTML=vList.map(m=>`<figure><img src="${ou(m.img)}" alt=""><figcaption>${esc(m.title||'')}</figcaption><div class="row" style="margin-top:6px"><button class="btn sm" data-ed="${m.id}">Düzenle</button></div></figure>`).join('');$('viewer').classList.add('on');requestAnimationFrame(()=>$('vStrip').children[vIdx]?.scrollIntoView({inline:'center'}))};
@@ -588,7 +605,7 @@ $('fSet').addEventListener('change',e=>{const i=e.target;if(!i.dataset.k)return;
   try{const o={};for(const k in BR)o[k]={r:BR[k].r,tube:BR[k].tube,est:BR[k].est};localStorage.setItem('rp_set',JSON.stringify(o))}catch(e){}fSet();fRun()});
 // kartela
 let calImg=null,calPt=null,calL=7,calT=0;const cc=$('calCv'),ccx=cc.getContext('2d',{willReadFrequently:true});
-$('calIn').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;const bm=await createImageBitmap(f,{imageOrientation:'from-image'}),s=Math.min(1,1200/Math.max(bm.width,bm.height));cc.width=Math.round(bm.width*s);cc.height=Math.round(bm.height*s);ccx.drawImage(bm,0,0,cc.width,cc.height);calImg=ccx.getImageData(0,0,cc.width,cc.height);cc.hidden=false;calPt=null;$('calForm').hidden=true};
+$('calIn').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;const bm=await decodeImage(f),s=Math.min(1,1200/Math.max(bm.width,bm.height));cc.width=Math.round(bm.width*s);cc.height=Math.round(bm.height*s);ccx.drawImage(bm,0,0,cc.width,cc.height);calImg=ccx.getImageData(0,0,cc.width,cc.height);cc.hidden=false;calPt=null;$('calForm').hidden=true};
 cc.addEventListener('pointerdown',e=>{if(!calImg)return;const[x,y]=pt(e,cc,cc.width,cc.height);const X=x|0,Y=y|0,o=[0,0,0];let L=0,A=0,B=0,n=0;
   for(let j=-7;j<=7;j++)for(let i=-7;i<=7;i++){const xx=X+i,yy=Y+j;if(xx<0||yy<0||xx>=cc.width||yy>=cc.height)continue;const p=(yy*cc.width+xx)*4;toLab(calImg.data[p],calImg.data[p+1],calImg.data[p+2],o,0);L+=o[0];A+=o[1];B+=o[2];n++}
   calPt={L:L/n,a:A/n,b:B/n};ccx.putImageData(calImg,0,0);ccx.strokeStyle='#fff';ccx.lineWidth=3;ccx.strokeRect(X-9,Y-9,18,18);ccx.strokeStyle='#b0305a';ccx.strokeRect(X-12,Y-12,24,24);$('calForm').hidden=false;drawCalForm()});
