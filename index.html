@@ -261,11 +261,11 @@ pre.ftxt{white-space:pre-wrap;font:13px/1.45 Figtree,system-ui,sans-serif;backgr
   <div class="card"><h3>PIN kilidi</h3><p class="note" id="pinState"></p><div class="row l" style="margin-top:8px"><button class="btn" id="pinSet">PIN belirle / değiştir</button><button class="btn" id="pinOff">PIN'i kaldır</button></div>
     <p class="note">Uygulama açılırken ve 2 dakikadan uzun arka planda kalınca kilitlenir.</p></div>
 
-  <div class="card"><h3>Kartela kalibrasyonu</h3>
-    <p class="note">Kartelanızı dükkân ışığında çekin, birkaç tutama dokunup numarasını seçin (en az 3, farklı seviyelerden). Ölçüm ve prova renkleri sizin kartelanıza göre ayarlanır.</p>
+  <div class="card"><h3>Kartela</h3>
+    <p class="note">Kartelanızı müşteriyi çektiğiniz yerde, aynı ışıkta çekin. Tutama dokunun, markayı ve numarayı seçip Ekle'ye basın; sonra sıradaki tutama dokunun. Her marka için en az 3 tutam (farklı seviyelerden). Saç ölçülürken kartelanızdaki en yakın tutamlar gösterilir.</p>
     <div class="row l" style="margin-top:8px"><label class="btn">Kartela fotoğrafı<input id="calIn" type="file" accept="image/*" hidden></label><button class="btn" id="calClear">Kalibrasyonu sil</button></div>
     <canvas id="calCv" class="calcv" hidden></canvas>
-    <div id="calForm" hidden><div class="lab">Dokunduğunuz tutamın numarası</div><div class="grp" id="calL"></div><div class="grp" id="calT" style="margin-top:6px"></div><div class="row l" style="margin-top:8px"><button class="btn pri" id="calAdd">Ekle</button></div></div>
+    <div id="calForm" hidden><div class="lab">Marka</div><div class="grp" id="calB"></div><div class="lab">Dokunduğunuz tutamın numarası</div><div class="grp" id="calL"></div><div class="grp" id="calT" style="margin-top:6px"></div><div class="row l" style="margin-top:8px"><button class="btn pri" id="calAdd">Ekle</button></div></div>
     <div class="likes" id="calList" style="margin-top:10px"></div></div>
 
   <div class="card"><h3>Stok</h3><p class="note">Tüp sayısı. Formül kaydedilirken kullanılan miktar düşülür, azalanlar formülde uyarılır.</p>
@@ -328,16 +328,18 @@ const fi=t=>t>.206893?t*t*t:(t-16/116)/7.787;
 function toRgb(L,a,b){const y=(L+16)/116,x=fi(a/500+y)*.95047,Y=fi(y),z=fi(y-b/200)*1.08883;return[gam(3.2406*x-1.5372*Y-.4986*z),gam(-.9689*x+1.8758*Y+.0415*z),gam(.0557*x-.204*Y+1.057*z)]}
 const defLab=(l,t)=>{const T=TN[t],c=.45+l/18;return[LV[l].L,T.a(l)*c,T.b(l)*c]};
 // kalibrasyon: kartela noktaları seviye eğrisini ve ton kaymasını düzeltir
-function calCurve(){const m=new Map();for(const p of CAL){const a=m.get(p.l)||[];a.push(p.L);m.set(p.l,a)}return[...m].map(([l,a])=>[l,a.reduce((x,y)=>x+y,0)/a.length]).sort((a,b)=>a[0]-b[0])}
+const calFor=(b=F.brand)=>CAL.filter(p=>!p.brand||p.brand===b);
+function kMatch(L,a,b,k=3){return calFor().map(p=>({...p,d:Math.sqrt(1.6*(p.L-L)**2+(p.a-a)**2+(p.b-b)**2)})).sort((x,y)=>x.d-y.d).slice(0,k)}
+function calCurve(){const m=new Map();for(const p of calFor()){const a=m.get(p.l)||[];a.push(p.L);m.set(p.l,a)}return[...m].map(([l,a])=>[l,a.reduce((x,y)=>x+y,0)/a.length]).sort((a,b)=>a[0]-b[0])}
 function levelToL(l){const c=calCurve();if(c.length<2)return LV[Math.round(l)]?.L??LV[10].L;let i=c.findIndex(p=>p[0]>=l);if(i===-1)i=c.length-1;if(i<=0)i=1;const[l0,L0]=c[i-1],[l1,L1]=c[i];return L0+(L1-L0)*(l-l0)/((l1-l0)||1)}
 function toLevel(L){const c=calCurve();if(c.length>=2){let i=c.findIndex(p=>p[1]>=L);if(i===-1)i=c.length-1;if(i<=0)i=1;const[l0,L0]=c[i-1],[l1,L1]=c[i];return Math.max(1,Math.min(10,l0+(l1-l0)*(L-L0)/((L1-L0)||1)))}
   if(L<=LV[1].L)return 1;for(let i=1;i<10;i++)if(L<=LV[i+1].L)return i+(L-LV[i].L)/(LV[i+1].L-LV[i].L);return 10}
-function target(l,t){const ex=CAL.filter(p=>p.l===l&&p.t===t);if(ex.length)return[0,1,2].map(k=>ex.reduce((s,p)=>s+[p.L,p.a,p.b][k],0)/ex.length);
-  const d=defLab(l,t);if(!CAL.length)return d;let da=0,db=0;for(const p of CAL){const q=defLab(p.l,p.t);da+=p.a-q[1];db+=p.b-q[2]}return[levelToL(l),d[1]+da/CAL.length,d[2]+db/CAL.length]}
+function target(l,t){const CB=calFor(),ex=CB.filter(p=>p.l===l&&p.t===t);if(ex.length)return[0,1,2].map(k=>ex.reduce((s,p)=>s+[p.L,p.a,p.b][k],0)/ex.length);
+  const d=defLab(l,t);if(!CB.length)return d;let da=0,db=0;for(const p of CB){const q=defLab(p.l,p.t);da+=p.a-q[1];db+=p.b-q[2]}return[levelToL(l),d[1]+da/CB.length,d[2]+db/CB.length]}
 const hex=(l,t)=>{const[r,g,b]=toRgb(...target(l,t));return`rgb(${r|0},${g|0},${b|0})`};
 const code=(l,t)=>`${l}.${TN[t].k}`;
 const cname=(l,t)=>`${code(l,t)} ${TN[t].n} ${LV[l].n.toLowerCase()}`;
-function nearest(L,a,b){const l=Math.max(1,Math.min(10,Math.round(toLevel(L))));let bt=0,bd=1e9;TN.forEach((T,t)=>{if(T.k==='7'&&l>=8)return;const q=target(l,t),d=(q[1]-a)**2+(q[2]-b)**2;if(d<bd){bd=d;bt=t}});return{l,t:bt,lf:toLevel(L)}}
+function nearest(L,a,b){if(calFor().length>=3){const m=kMatch(L,a,b,1)[0];if(m&&m.d<16)return{l:m.l,t:m.t,lf:toLevel(L),sw:m}}const l=Math.max(1,Math.min(10,Math.round(toLevel(L))));let bt=0,bd=1e9;TN.forEach((T,t)=>{if(T.k==='7'&&l>=8)return;const q=target(l,t),d=(q[1]-a)**2+(q[2]-b)**2;if(d<bd){bd=d;bt=t}});return{l,t:bt,lf:toLevel(L)}}
 
 /* ---------- durum ---------- */
 const S={cust:null,model:null,om:false,start:30,applied:false,keepTarget:false};
@@ -473,7 +475,7 @@ function measure(){if(!src)return;const a=mx.getImageData(0,0,W,H).data,L=[],A=[
   if(L.length<200){$('readOut').textContent='Saç seçimi çok küçük. "Saç alanı" sekmesinden düzeltin.';return}
   const rows=clusters(L,A,B).map(r=>({...r,l:toLevel(r.L),n:nearest(r.L,r.a,r.b)})),spread=rows[rows.length-1].l-rows[0].l;lastRows=rows;
   $('readOut').innerHTML=`<b>Saçta okunan tonlar</b>`+rows.map(r=>`<div class="bar"><span>≈ ${r.l.toFixed(1)}</span><i style="width:${Math.round(r.p*50)}%;background:${hex(r.n.l,r.n.t)}"></i><span>%${Math.round(r.p*100)} · ${code(r.n.l,r.n.t)}</span></div>`).join('')+
-  (zoneLv?`<div class="why" style="margin-top:6px">Kök (üst kısım) ≈ ${zoneLv.root.toFixed(1)} · boylar ≈ ${zoneLv.len.toFixed(1)}</div>`:'')+`<p class="note" style="margin-top:6px">${spread<1.5?'Tek tonlu saç. Ortalama seviye ≈ '+toLevel(mean[0]).toFixed(1)+'.':'Çok tonlu saç (fark '+spread.toFixed(1)+' ton): balyaj/sombre gibi.'}${CAL.length>=3?' Kartela kalibrasyonu kullanılıyor.':''}</p>`}
+  (zoneLv?`<div class="why" style="margin-top:6px">Kök (üst kısım) ≈ ${zoneLv.root.toFixed(1)} · boylar ≈ ${zoneLv.len.toFixed(1)}</div>`:'')+kartelaHtml()+`<p class="note" style="margin-top:6px">${spread<1.5?'Tek tonlu saç. Ortalama seviye ≈ '+toLevel(mean[0]).toFixed(1)+'.':'Çok tonlu saç (fark '+spread.toFixed(1)+' ton): balyaj/sombre gibi.'}${CAL.length>=3?' Kartela kalibrasyonu kullanılıyor.':''}</p>`}
 
 
 /* ---------- yüklenen fotoğraftaki saç rengini oku ---------- */
@@ -490,6 +492,10 @@ function detect(){measure();if(!lastRows||!lastRows.length||!zoneLv){$('detBox')
   $('detRef').onclick=()=>{if(DET.multi){S.om=true;lv=DET.root.l;tn=DET.root.t;lv2=DET.tip.l;tn2=DET.tip.t}else{S.om=false;lv=DET.single.l;tn=DET.single.t}
     const keep={om:S.om,lv,tn,lv2,tn2,cust:S.cust};clearProva();Object.assign(S,{om:keep.om,cust:keep.cust,keepTarget:true});lv=keep.lv;tn=keep.tn;lv2=keep.lv2;tn2=keep.tn2;drawWho();syncNow();fRun();
     toast(`Hedef: ${S.om?code(lv,tn)+' → '+code(lv2,tn2):cname(lv,tn)}. Şimdi müşterinin saçını çekin; renk ona uygulanır.`);scrollTo(0,0)}}
+
+function kartelaHtml(){const CB=calFor();if(CB.length<3||!zoneLv)return CB.length?`<p class="note">Kartela karşılaştırması için ${esc(BR[F.brand].n)} kartelasından en az 3 tutam girin (Ayarlar › Kartela).</p>`:'';
+  const row=(t,lab)=>`<div style="margin-top:8px"><div class="why" style="color:var(--ink)"><b>${t}</b></div><div class="row l" style="gap:8px;margin-top:4px">${kMatch(...lab,3).map((m,i)=>`<div style="text-align:center;font-size:12px;color:var(--mut)">${m.img?`<img src="${esc(m.img)}" alt="" style="width:46px;height:46px;border-radius:8px;display:block;${i?'':'outline:2px solid var(--acc)'}">`:''}<b style="color:var(--ink)">${esc(code(m.l,m.t))}</b><br>${m.d<8?'çok yakın':m.d<16?'yakın':'uzak'}</div>`).join('')}</div></div>`;
+  return`<div class="zone"><b>${esc(BR[F.brand].n)} kartelanızla karşılaştırma</b>${row('Kök',zoneLv.top)}${row('Boylar / uçlar',zoneLv.bot)}<p class="note">En yakın tutam çerçeveli. Kartela ve müşteri aynı ışıkta çekilmeli.</p></div>`}
 
 /* ---------- örnek fotoğraftan hedef renk ---------- */
 $('refIn').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;const box2=$('refBox');box2.hidden=false;box2.textContent='Örnek fotoğraf okunuyor…';
@@ -622,7 +628,7 @@ function formula(){const r=S.om?formulaOmbre():formulaSingle(),b=BR[F.brand];
 function chips(id,arr,key,cb){$(id).innerHTML=arr.map((x,i)=>{const v=x&&x.v!==undefined?x.v:i;return`<button class="chip" data-v="${i}" aria-pressed="${F[key]===v}">${esc(x.t??x)}</button>`}).join('');
   $(id).onclick=e=>{const bt=e.target.closest('[data-v]');if(!bt)return;const x=arr[+bt.dataset.v];F[key]=x&&x.v!==undefined?x.v:+bt.dataset.v;if(cb)cb();fUI()}}
 const LVC=Array.from({length:10},(_,i)=>({t:i+1,v:i+1}));
-function fUI(){chips('fBrand',Object.keys(BR).map(k=>({t:BR[k].n,v:k})),'brand',()=>{try{localStorage.setItem('rp_brand',F.brand)}catch(e){}});
+function fUI(){chips('fBrand',Object.keys(BR).map(k=>({t:BR[k].n,v:k})),'brand',()=>{try{localStorage.setItem('rp_brand',F.brand)}catch(e){}syncNow();render()});
   chips('fRoot',LVC,'root');chips('fDyed',DY,'dyed');chips('fHist',HI,'hist');chips('fPoro',PO,'poro');chips('fLen',LVC,'len');chips('fGray',GR,'gray');chips('fLong',LG.map(x=>x[0]),'long');chips('fDens',DN.map(x=>x[0]),'dens');$('lenBox').hidden=!F.dyed;fRun()}
 let fText='',fLast=null;
 const tubeTxt=(g,t)=>{const q=Math.round(g/t*4)/4;if(q<.25)return`${g} g`;const w=Math.floor(q),fr=['','¼','½','¾'][Math.round((q-w)*4)];return`${w?w:''}${fr} tüp (${g} g)`};
@@ -775,15 +781,18 @@ function fSet(){$('fSet').innerHTML=`<div class="set"><b>Marka</b><b>Oran 1:</b>
 $('fSet').addEventListener('change',e=>{const i=e.target;if(!i.dataset.k)return;const v=parseFloat(i.value.replace(',','.'));if(!(v>0))return;BR[i.dataset.k][i.dataset.f]=v;if(i.dataset.f==='r')BR[i.dataset.k].est=false;
   try{const o={};for(const k in BR)o[k]={r:BR[k].r,tube:BR[k].tube,est:BR[k].est};localStorage.setItem('rp_set',JSON.stringify(o))}catch(e){}fSet();fRun()});
 // kartela
-let calImg=null,calPt=null,calL=7,calT=0;const cc=$('calCv'),ccx=cc.getContext('2d',{willReadFrequently:true});
+let calImg=null,calPt=null,calL=7,calT=0,calBr=null;const cc=$('calCv'),ccx=cc.getContext('2d',{willReadFrequently:true});
 $('calIn').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;let bm;try{bm=await decodeImage(f)}catch(err){toast('Kartela fotoğrafı açılamadı: '+(err.message||''));return}const s=Math.min(1,1200/Math.max(bm.width,bm.height));cc.width=Math.round(bm.width*s);cc.height=Math.round(bm.height*s);ccx.drawImage(bm,0,0,cc.width,cc.height);calImg=ccx.getImageData(0,0,cc.width,cc.height);cc.hidden=false;calPt=null;$('calForm').hidden=true};
 cc.addEventListener('pointerdown',e=>{if(!calImg)return;const[x,y]=pt(e,cc,cc.width,cc.height);const X=x|0,Y=y|0,o=[0,0,0];let L=0,A=0,B=0,n=0;
   for(let j=-7;j<=7;j++)for(let i=-7;i<=7;i++){const xx=X+i,yy=Y+j;if(xx<0||yy<0||xx>=cc.width||yy>=cc.height)continue;const p=(yy*cc.width+xx)*4;toLab(calImg.data[p],calImg.data[p+1],calImg.data[p+2],o,0);L+=o[0];A+=o[1];B+=o[2];n++}
-  calPt={L:L/n,a:A/n,b:B/n};ccx.putImageData(calImg,0,0);ccx.strokeStyle='#fff';ccx.lineWidth=3;ccx.strokeRect(X-9,Y-9,18,18);ccx.strokeStyle='#b0305a';ccx.strokeRect(X-12,Y-12,24,24);$('calForm').hidden=false;drawCalForm()});
-function drawCalForm(){$('calL').innerHTML=LVC.map(x=>`<button class="chip" data-l="${x.v}" aria-pressed="${x.v===calL}">${x.t}</button>`).join('');$('calT').innerHTML=TN.map((t,i)=>`<button class="chip" data-t="${i}" aria-pressed="${i===calT}">.${t.k} ${t.n}</button>`).join('')}
+  const th=document.createElement('canvas');th.width=th.height=46;th.getContext('2d').drawImage(cc,Math.max(0,X-12),Math.max(0,Y-12),24,24,0,0,46,46);
+  calPt={L:L/n,a:A/n,b:B/n,img:th.toDataURL('image/jpeg',.8)};ccx.putImageData(calImg,0,0);ccx.strokeStyle='#fff';ccx.lineWidth=3;ccx.strokeRect(X-9,Y-9,18,18);ccx.strokeStyle='#b0305a';ccx.strokeRect(X-12,Y-12,24,24);$('calForm').hidden=false;drawCalForm()});
+function drawCalForm(){if(!calBr)calBr=F.brand;$('calB').innerHTML=Object.keys(BR).map(k=>`<button class="chip" data-b="${k}" aria-pressed="${k===calBr}">${esc(BR[k].n)}</button>`).join('');$('calL').innerHTML=LVC.map(x=>`<button class="chip" data-l="${x.v}" aria-pressed="${x.v===calL}">${x.t}</button>`).join('');$('calT').innerHTML=TN.map((t,i)=>`<button class="chip" data-t="${i}" aria-pressed="${i===calT}">.${t.k} ${t.n}</button>`).join('')}
+$('calB').onclick=e=>{const b=e.target.closest('[data-b]');if(b){calBr=b.dataset.b;drawCalForm()}};
 $('calL').onclick=e=>{const b=e.target.closest('[data-l]');if(b){calL=+b.dataset.l;drawCalForm()}};$('calT').onclick=e=>{const b=e.target.closest('[data-t]');if(b){calT=+b.dataset.t;drawCalForm()}};
-$('calAdd').onclick=async()=>{if(!calPt)return;CAL.push({id:uid(),l:calL,t:calT,...calPt});await kvSet('calib',CAL);calPt=null;$('calForm').hidden=true;drawCal();syncNow();render()};
-function drawCal(){$('calList').innerHTML=CAL.length?CAL.map(p=>{const[r,g,b]=toRgb(p.L,p.a,p.b);return`<button data-c="${esc(p.id)}" title="Sil"><i style="background:rgb(${r|0},${g|0},${b|0})"></i>${code(p.l,p.t)} ✕</button>`}).join('')+`<p class="note" style="width:100%">${CAL.length<3?'En az 3 nokta (farklı seviyeler) girince seviye ölçümü kartelaya göre ayarlanır.':'Kalibrasyon etkin: '+CAL.length+' nokta.'}</p>`:'<p class="note">Kalibrasyon yok (genel tablo kullanılıyor).</p>'}
+$('calAdd').onclick=async()=>{if(!calPt)return;CAL.push({id:uid(),brand:calBr||F.brand,l:calL,t:calT,...calPt});await kvSet('calib',CAL);toast(`Eklendi: ${BR[calBr||F.brand].n} ${code(calL,calT)}. Sıradaki tutama dokunun.`);calPt=null;$('calForm').hidden=true;drawCal();syncNow();render()};
+function drawCal(){if(!CAL.length){$('calList').innerHTML='<p class="note">Kartela yok (genel tablo kullanılıyor).</p>';return}
+  $('calList').innerHTML=Object.keys(BR).map(k=>{const ps=CAL.filter(p=>(p.brand||F.brand)===k).sort((a,b)=>a.l-b.l||a.t-b.t);if(!ps.length)return'';return`<div style="width:100%;margin-top:6px"><b style="font-size:14px">${esc(BR[k].n)} (${ps.length})</b>${ps.length<3?' <small class="err">en az 3 tutam gerekli</small>':''}</div>`+ps.map(p=>{const[r,g,b]=toRgb(p.L,p.a,p.b);return`<button data-c="${esc(p.id)}" title="Sil">${p.img?`<img src="${esc(p.img)}" alt="" style="width:22px;height:22px;border-radius:5px">`:`<i style="background:rgb(${r|0},${g|0},${b|0})"></i>`}${esc(code(p.l,p.t))} ✕</button>`}).join('')}).join('')+'<p class="note" style="width:100%">Farklı seviyelerden ne kadar çok tutam girerseniz ölçüm o kadar doğru olur (her seviyeden 1–2 tutam ideal).</p>'}
 $('calList').onclick=async e=>{const b=e.target.closest('[data-c]');if(!b)return;CAL=CAL.filter(p=>p.id!==b.dataset.c);await kvSet('calib',CAL);drawCal();syncNow();render()};
 $('calClear').onclick=async()=>{if(!CAL.length||!await ask('Tüm kartela kalibrasyonu silinsin mi?'))return;CAL=[];await kvSet('calib',CAL);drawCal();syncNow();render()};
 // stok
