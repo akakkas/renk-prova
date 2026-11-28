@@ -115,6 +115,7 @@ pre.ftxt{white-space:pre-wrap;font:13px/1.45 Figtree,system-ui,sans-serif;backgr
       <div class="row">
         <label class="btn pri">Fotoğraf çek<input id="cam" type="file" accept="image/*" capture="environment" hidden></label>
         <label class="btn">Galeriden seç<input id="gal" type="file" accept="image/*" hidden></label>
+        <label class="btn">Dosyalardan seç<input id="dosya" type="file" accept=".jpg,.jpeg,.png,.webp,.heic,.heif" hidden></label>
       </div>
     </div>
     <canvas id="cv" hidden></canvas>
@@ -325,7 +326,9 @@ async function heic(file,max){if(!heifLib){const m=await import('./heif.mjs'),f=
   const dec=new heifLib.HeifDecoder(),data=dec.decode(new Uint8Array(await file.arrayBuffer()));if(!data||!data.length)throw new Error('heic çözülemedi');
   const im=data[0],w=im.get_width(),h=im.get_height(),c=document.createElement('canvas');c.width=w;c.height=h;const g=c.getContext('2d'),id=g.createImageData(w,h);
   await new Promise((res,rej)=>im.display(id,d=>d?res():rej(new Error('heic görüntü yok'))));g.putImageData(id,0,0);return toCanvas(c,max)}
-async function decodeImage(file,max=2400){const head=new Uint8Array(await file.slice(0,16).arrayBuffer()),brand=String.fromCharCode(...head.slice(8,12)),errs=[];
+async function readNow(f){let last;for(let k=0;k<3;k++){try{const b=await f.arrayBuffer();return new File([b],f.name||'foto',{type:f.type})}catch(e){last=e;await new Promise(r=>setTimeout(r,400))}}
+  const er=new Error('Telefon bu fotoğrafı okumaya izin vermedi. Fotoğraf bulutta (Google Fotoğraflar / Samsung Cloud) olabilir: galeride bir kez açıp tam yüklendikten sonra tekrar deneyin ya da "Dosyalardan seç" ile seçin.');er.info=`${f.type||'tür yok'} · ${(f.size/1048576).toFixed(1)} MB · ${last&&last.name||''}`;throw er}
+async function decodeImage(file,max=2400){file=await readNow(file);const head=new Uint8Array(await file.slice(0,16).arrayBuffer()),brand=String.fromCharCode(...head.slice(8,12)),errs=[];
   const isHeic=/hei[cf]/i.test(file.type)||/\.hei[cf]$/i.test(file.name||'')||/^(heic|heix|hevc|heim|heis|mif1|msf1|hevx)$/.test(brand);
   if(!isHeic){try{return toCanvas(await createImageBitmap(file,{imageOrientation:'from-image'}),max)}catch(e){errs.push('a:'+e.name)}
     try{return toCanvas(await imgEl(file),max)}catch(e){errs.push('b:'+e.message)}
@@ -359,7 +362,7 @@ function setMask(a){const im=mx.createImageData(W,H);for(let i=0;i<W*H;i++){cons
 function alpha(){const t=document.createElement('canvas');t.width=W;t.height=H;const c=t.getContext('2d',{willReadFrequently:true});c.filter='blur(1.5px)';c.drawImage(mk,0,0);return c.getImageData(0,0,W,H).data}
 function stats(){const a=mx.getImageData(0,0,W,H).data,rc=new Uint32Array(H);let s=0,L=0,A=0,B=0;for(let i=0;i<W*H;i++){if(a[i*4+3]>140){s++;L+=Lab[i*3];A+=Lab[i*3+1];B+=Lab[i*3+2];rc[(i/W)|0]++}}
   if(s>50){mean=[L/s,A/s,B/s];let c=0,y0=0,y1=H-1;for(let y=0;y<H;y++){c+=rc[y];if(c<s*.02)y0=y+1;if(c<=s*.98)y1=y}box=[y0,Math.max(y0+1,y1)]}}
-$('cam').onchange=e=>load(e.target.files[0]);$('gal').onchange=e=>load(e.target.files[0]);
+$('cam').onchange=e=>load(e.target.files[0]);$('gal').onchange=e=>load(e.target.files[0]);$('dosya').onchange=e=>load(e.target.files[0]);
 
 /* ---------- boyama (tek renk ve ombre) ---------- */
 const conF=Lt=>{const rt=Lt/Math.max(mean[0],8);return rt>=1?Math.min(1.8,Math.sqrt(rt)):Math.max(.3,rt**2.5)};
@@ -431,7 +434,7 @@ const liked=[];
 $('like').onclick=()=>{const x={om:S.om,l:lv,t:tn,l2:lv2,t2:tn2};if(liked.some(y=>JSON.stringify(y)===JSON.stringify(x)))return;liked.push(x);$('likeBox').hidden=false;
   $('likes').innerHTML=liked.map((x,i)=>`<button data-i="${i}"><i style="background:${x.om?`linear-gradient(${hex(x.l,x.t)},${hex(x.l2,x.t2)})`:hex(x.l,x.t)}"></i>${x.om?code(x.l,x.t)+' → '+code(x.l2,x.t2):code(x.l,x.t)+' '+TN[x.t].n}</button>`).join('')};
 $('likes').onclick=e=>{const b=e.target.closest('[data-i]');if(!b)return;const x=liked[+b.dataset.i];S.om=x.om;lv=x.l;tn=x.t;lv2=x.l2;tn2=x.t2;changed()};
-function clearProva(){src=base=Lab=ai=null;W=H=0;liked.length=0;$('likes').innerHTML='';$('likeBox').hidden=true;cv.hidden=true;$('empty').hidden=false;$('work').hidden=true;$('yeni').hidden=true;$('cam').value=$('gal').value='';$('readOut').textContent='Ölçüm için fotoğraf yükleyin.';$('refBox').hidden=true;S.cust=null;S.model=null;S.om=false;lastRows=null;F.pre=false;$('fMsg').textContent='';drawWho();syncNow()}
+function clearProva(){src=base=Lab=ai=null;W=H=0;liked.length=0;$('likes').innerHTML='';$('likeBox').hidden=true;cv.hidden=true;$('empty').hidden=false;$('work').hidden=true;$('yeni').hidden=true;$('cam').value=$('gal').value=$('dosya').value='';$('readOut').textContent='Ölçüm için fotoğraf yükleyin.';$('refBox').hidden=true;S.cust=null;S.model=null;S.om=false;lastRows=null;F.pre=false;$('fMsg').textContent='';drawWho();syncNow()}
 $('yeni').onclick=clearProva;
 
 /* =================== FORMÜL MOTORU =================== */
