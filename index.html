@@ -91,30 +91,40 @@ pre.ftxt{white-space:pre-wrap;font:13px/1.45 Figtree,system-ui,sans-serif;backgr
 .dlg{position:fixed;inset:0;z-index:30;background:rgba(0,0,0,.45);display:none;place-items:center;padding:20px}.dlg.on{display:grid}
 .dlg div{background:var(--card);border-radius:16px;padding:18px;max-width:420px;width:100%}
 .ref{display:flex;gap:10px;align-items:center}.ref canvas{width:64px;border-radius:8px;flex:none}
-.splash{position:fixed;inset:0;z-index:50;background:radial-gradient(120% 90% at 50% 40%,#3a2a1f 0%,#1c130e 70%);display:grid;place-items:center;align-content:center;gap:6px;color:#f3e6cf;transition:opacity .5s ease}
+.splash{position:fixed;inset:0;z-index:50;background:radial-gradient(120% 90% at 50% 40%,#2a1e14 0%,#120c07 72%);display:grid;place-items:center;align-content:center;gap:4px;color:#f3e6cf;transition:opacity .6s ease}
 .splash.out{opacity:0;pointer-events:none}
-.splash svg{width:min(56vw,260px);height:auto;overflow:visible}
-.splash .fr{stroke-dasharray:1300;stroke-dashoffset:1300;animation:draw 1.1s ease-out forwards}
-.splash .fig{opacity:0;animation:up .7s .55s ease-out forwards}
-.splash .nm{font:italic 600 clamp(44px,12vw,64px)/1 Georgia,'Times New Roman',serif;letter-spacing:.02em;margin-top:14px;opacity:0;animation:up .7s 1.15s ease-out forwards}
-.splash .sb{font:600 13px/1.4 Figtree,system-ui,sans-serif;letter-spacing:.32em;text-transform:uppercase;color:#c9a25a;opacity:0;animation:up .6s 1.45s ease-out forwards}
-.splash .tg{font:400 14px/1.4 Figtree,system-ui,sans-serif;color:#b9a68c;opacity:0;animation:up .6s 1.7s ease-out forwards}
-@keyframes draw{to{stroke-dashoffset:0}}@keyframes up{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
-@media(prefers-reduced-motion:reduce){.splash *{animation-duration:.01s!important;animation-delay:0s!important}}
+.splash .pv{position:relative;width:min(66vw,300px,calc(52vh * .671));aspect-ratio:738/1100;overflow:hidden;border-radius:3px;box-shadow:0 0 0 2px #6b5326,0 0 0 7px #b8943e,0 0 0 9px #6b5326,0 18px 50px rgba(0,0,0,.6)}
+.splash .zm{position:absolute;inset:0;transform-origin:45% 26%;animation:zoom 5s cubic-bezier(.3,0,.2,1) forwards}
+.splash .zm img,.splash .zm svg{position:absolute;inset:0;width:100%;height:100%;display:block}
+.splash .base{filter:blur(18px) brightness(.45) saturate(.6);animation:sfumato 1.6s .1s ease-out forwards}
+.splash .hr{opacity:0;-webkit-mask-image:url(mona-hair.png);mask-image:url(mona-hair.png);-webkit-mask-size:100% 100%;mask-size:100% 100%}
+.splash .hr1{filter:sepia(.5) saturate(2.6) hue-rotate(-18deg) brightness(1.08);animation:flash 1s 2.9s ease-in-out forwards}
+.splash .hr2{filter:sepia(.7) saturate(1.3) brightness(1.85) contrast(.9);animation:flash 1s 3.5s ease-in-out forwards}
+.splash .gd{fill:none;stroke:#f1d38a;opacity:0;animation:gold 2.6s 1.2s ease-in-out forwards}
+.splash .gd rect{stroke-width:1.6}
+.splash .gd path{stroke-width:3;stroke-dasharray:1400;stroke-dashoffset:1400;animation:draw 1.5s 1.3s ease-out forwards}
+.splash .phi{position:absolute;right:8px;bottom:8px;font:italic 600 15px/1 Georgia,serif;color:#f1d38a;opacity:0;animation:gold 2.6s 1.5s ease-in-out forwards;text-shadow:0 1px 3px #000}
+.splash .nm{font:italic 600 clamp(42px,11vw,60px)/1 Georgia,'Times New Roman',serif;letter-spacing:.02em;margin-top:22px;opacity:0;animation:up .8s 3.6s ease-out forwards}
+.splash .sb{font:600 13px/1.4 Figtree,system-ui,sans-serif;letter-spacing:.32em;text-transform:uppercase;color:#c9a25a;opacity:0;animation:up .7s 3.9s ease-out forwards}
+.splash .tg{font:italic 400 15px/1.4 Georgia,serif;color:#b9a68c;opacity:0;animation:up .7s 4.1s ease-out forwards}
+@keyframes sfumato{to{filter:blur(0) brightness(1) saturate(1)}}
+@keyframes zoom{0%{transform:scale(1)}100%{transform:scale(1.18)}}
+@keyframes draw{to{stroke-dashoffset:0}}
+@keyframes gold{0%{opacity:0}25%{opacity:.95}70%{opacity:.95}100%{opacity:0}}
+@keyframes flash{0%{opacity:0}45%{opacity:.85}100%{opacity:0}}
+@keyframes up{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+@media(prefers-reduced-motion:reduce){.splash *{animation-duration:.01s!important;animation-delay:0s!important}.splash .gd,.splash .phi,.splash .hr{display:none}}
 .calcv{width:100%;border-radius:12px;display:block;touch-action:manipulation}
 </style>
 </head>
 <body>
 <div class="splash" id="splash" role="img" aria-label="Mona Bayan Kuaförü">
-  <svg viewBox="0 0 512 512" aria-hidden="true"><defs><linearGradient id="sh" x1="0" y1="0" x2="0" y2="1">
-    <stop offset="0" stop-color="#2a170d"><animate attributeName="stop-color" values="#1e120b;#5a2a1a;#3b2416" dur="2.2s" begin=".6s" fill="freeze"/></stop>
-    <stop offset=".55" stop-color="#3b2416"><animate attributeName="stop-color" values="#3b2416;#a0482a;#8a5a32" dur="2.2s" begin=".6s" fill="freeze"/></stop>
-    <stop offset="1" stop-color="#5a3a22"><animate attributeName="stop-color" values="#5a3a22;#c98a4a;#e9cf98" dur="2.2s" begin=".6s" fill="freeze"/></stop></linearGradient></defs>
-    <ellipse class="fr" cx="256" cy="256" rx="178" ry="214" fill="none" stroke="#c9a25a" stroke-width="10"/>
-    <g class="fig"><path d="M256 118c-62 0-98 48-98 104 0 46 8 84-6 124 30 14 52 4 66-6l38 2 38-2c14 10 36 20 66 6-14-40-6-78-6-124 0-56-36-104-98-104z" fill="url(#sh)"/>
-    <ellipse cx="256" cy="226" rx="50" ry="62" fill="#e8c9a6"/><path d="M206 214c4-54 30-72 50-72s46 18 50 72c-10-26-28-40-50-40s-40 14-50 40z" fill="url(#sh)"/>
-    <path d="M232 284h48v34c18 6 60 16 76 40 10 16 14 36 14 52H142c0-16 4-36 14-52 16-24 58-34 76-40z" fill="#4a3a26"/></g></svg>
-  <div class="nm">Mona</div><div class="sb">Bayan Kuaförü</div><div class="tg">Renk Prova</div>
+  <div class="pv"><div class="zm">
+    <img class="base" src="mona.jpg" alt="">
+    <img class="hr hr1" src="mona.jpg" alt=""><img class="hr hr2" src="mona.jpg" alt="">
+    <svg class="gd" viewBox="0 0 738 1100" preserveAspectRatio="none" aria-hidden="true"><rect x="242.0" y="128.0" width="186.0" height="301.0"/><rect x="242.0" y="128.0" width="186.0" height="186.0"/><rect x="242.0" y="314.0" width="115.0" height="115.0"/><rect x="357.0" y="357.9" width="71.0" height="71.0"/><rect x="384.1" y="314.0" width="43.9" height="43.9"/><rect x="357.0" y="314.0" width="27.1" height="27.1"/><rect x="357.0" y="341.1" width="16.8" height="16.8"/><rect x="373.7" y="347.5" width="10.4" height="10.4"/><path d="M428.0,128.0 L403.7,129.6 L379.9,134.3 L356.8,142.2 L335.0,152.9 L314.8,166.4 L296.5,182.5 L280.4,200.8 L266.9,221.0 L256.2,242.8 L248.3,265.9 L243.6,289.7 L242.0,314.0 L243.0,329.0 L245.9,343.8 L250.8,358.0 L257.4,371.5 L265.8,384.0 L275.7,395.3 L287.0,405.2 L299.5,413.6 L313.0,420.2 L327.2,425.0 L341.9,428.0 L357.0,429.0 L366.2,428.3 L375.3,426.5 L384.1,423.5 L392.5,419.4 L400.2,414.3 L407.2,408.1 L413.3,401.2 L418.5,393.4 L422.6,385.1 L425.6,376.3 L427.4,367.2 L428.0,357.9 L427.6,352.2 L426.5,346.5 L424.7,341.1 L422.1,336.0 L418.9,331.2 L415.1,326.9 L410.8,323.1 L406.0,319.9 L400.9,317.3 L395.5,315.5 L389.8,314.4 L384.1,314.0 L380.5,314.2 L377.1,314.9 L373.7,316.1 L370.5,317.6 L367.6,319.6 L364.9,321.9 L362.6,324.6 L360.6,327.6 L359.0,330.8 L357.9,334.1 L357.2,337.6 L357.0,341.1 L357.1,343.3 L357.5,345.5 L358.2,347.6 L359.2,349.5 L360.4,351.3 L361.9,353.0 L363.5,354.4 L365.3,355.7 L367.3,356.6 L369.4,357.3 L371.5,357.8 L373.7,357.9 L375.1,357.8 L376.4,357.6 L377.7,357.1 L378.9,356.5 L380.0,355.8 L381.1,354.9 L381.9,353.9 L382.7,352.7 L383.3,351.5 L383.7,350.2 L384.0,348.9 L384.1,347.5 L384.0,346.7 L383.9,345.9 L383.6,345.1 L383.2,344.3 L382.8,343.6 L382.2,343.0 L381.6,342.5 L380.9,342.0 L380.1,341.6 L379.3,341.4 L378.5,341.2 L377.7,341.1 L377.2,341.2 L376.7,341.3 L376.2,341.4 L375.7,341.7 L375.3,342.0 L374.9,342.3 L374.5,342.7 L374.3,343.1 L374.0,343.6 L373.9,344.1 L373.8,344.6 L373.7,345.1 L373.7,345.4 L373.8,345.7 L373.9,346.0 L374.1,346.3 L374.2,346.6 L374.4,346.8 L374.7,347.0 L374.9,347.2 L375.2,347.4 L375.5,347.5 L375.9,347.5 L376.2,347.5"/></svg>
+  </div><div class="phi">φ = 1,618</div></div>
+  <div class="nm">Mona</div><div class="sb">Bayan Kuaförü</div><div class="tg">ideal oranın renkleri</div>
 </div>
 <header>
   <div><h1>Mona <span style="font-weight:400;font-size:15px;color:var(--mut)">Renk Prova</span></h1><p class="priv">Fotoğraflar telefonda kalır.</p></div>
@@ -835,7 +845,7 @@ $('pinSet').onclick=()=>showLock(getPin()?'chg':'set1');$('lockX').onclick=()=>$
 let hidAt=0;document.addEventListener('visibilitychange',()=>{if(document.hidden)hidAt=Date.now();else if(getPin()&&Date.now()-hidAt>120000&&hidAt)showLock('open')});
 
 /* ---------- açılış animasyonu ---------- */
-{const sp=$('splash'),rm=matchMedia('(prefers-reduced-motion: reduce)').matches,hide=()=>{if(!sp.isConnected)return;sp.classList.add('out');setTimeout(()=>sp.remove(),550)};sp.onclick=hide;setTimeout(hide,rm?700:3200)}
+{const sp=$('splash'),rm=matchMedia('(prefers-reduced-motion: reduce)').matches,hide=()=>{if(!sp.isConnected)return;sp.classList.add('out');setTimeout(()=>sp.remove(),550)};sp.onclick=hide;setTimeout(hide,rm?900:5200)}
 /* ---------- başlat ---------- */
 syncNow();fUI();drawSvc();
 (async()=>{if(getPin())showLock('open');drawPin();await dbOpen();try{await reload()}catch(e){}drawWho();syncNow();fRun();

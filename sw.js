@@ -1,7 +1,7 @@
 // Renk Prova — internetsiz çalışma.
 // Kurulumun hemen aktif olması için ilk açılışta yalnız küçük dosyalar iner; büyük dosyalar arka planda (warm) iner.
-const V='renk-prova-v11';
-const CORE=['./','index.html','manifest.webmanifest','icon-192.png','icon-512.png'];
+const V='renk-prova-v12';
+const CORE=['./','index.html','manifest.webmanifest','icon-192.png','icon-512.png','mona.jpg','mona-hair.png'];
 const BIG=['vision_bundle.mjs','wasm/vision_wasm_internal.js','wasm/vision_wasm_internal.wasm','models/hair.json','heif.mjs'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(V).then(c=>c.addAll(CORE)).then(()=>self.skipWaiting()))});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k!==V).map(k=>caches.delete(k)))).then(()=>self.clients.claim()))});
