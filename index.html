@@ -1,0 +1,651 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Renk Prova</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#b0305a">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: sakin, profesyonel salon aracı; müşteri ekrana bakarken şık dursun
+   IDEA: kuaförün renk kartelası ve müşteri defteri
+   PICTURE: müşterinin fotoğrafı, ekranın büyük kısmı; altında kartela şeridi
+   COLOUR and TYPE: ahududu vurgu #b0305a, sıcak beyaz zemin / gece kahvesi; Figtree
+   LAYOUT: tek sütun telefon; üstte bölüm menüsü, foto, sekmeler, kontroller */
+:root{color-scheme:light dark;--bg:light-dark(#fbf7f5,#151011);--card:light-dark(#ffffff,#211a1b);--ink:light-dark(#241618,#f3e9e7);--mut:light-dark(#7b6a6c,#ab9a9b);--line:light-dark(#eadfdc,#3a2e30);--acc:#b0305a;--acc2:light-dark(#f6dfe6,#4a2030)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Figtree,system-ui,sans-serif;overflow-x:clip}
+header{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px max(4vw,14px) 6px}
+h1{font-size:22px;line-height:1.1;margin:0}h2{font-size:20px;margin:6px 0 4px}h3{margin:0 0 2px;font-size:18px}
+.priv{font-size:13px;color:var(--mut);margin:2px 0 0}
+button{font:inherit;color:inherit;cursor:pointer}
+.btn{white-space:nowrap;min-height:44px;padding:0 16px;border-radius:12px;border:1px solid var(--line);background:var(--card);font-weight:600;display:inline-flex;align-items:center;justify-content:center;gap:6px}
+.btn.pri{background:var(--acc);border-color:var(--acc);color:#fff}.btn.sm{min-height:38px;padding:0 12px;font-size:14px}
+.btn:focus-visible,.chip:focus-visible,.sw:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+nav.main{display:flex;gap:4px;margin:4px max(4vw,14px) 10px;border-bottom:1px solid var(--line)}
+nav.main button{flex:1;min-height:44px;border:0;background:none;font-weight:600;color:var(--mut);border-bottom:3px solid transparent;padding:0 2px}
+nav.main button[aria-current=true]{color:var(--ink);border-bottom-color:var(--acc)}
+.view{display:none}.view.on{display:block}
+.wrap{margin:0 max(4vw,14px)}
+.custbar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:0 max(4vw,14px) 10px;font-size:14px}
+.custbar .who{flex:1;color:var(--mut)}.custbar .who b{color:var(--ink)}
+.stage{position:relative;margin:0 max(4vw,14px);border-radius:18px;background:var(--card);border:1px solid var(--line);min-height:300px;display:grid;place-items:center;overflow:hidden;touch-action:none}
+#cv{display:block;touch-action:none}
+.empty{text-align:center;padding:36px 20px}.empty p{color:var(--mut);margin:8px 0 18px}
+.row{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}.row.l{justify-content:flex-start}
+.busy{position:absolute;inset:0;display:none;place-items:center;background:color-mix(in srgb,var(--bg) 70%,transparent);font-weight:600;text-align:center;padding:20px}
+.busy.on{display:grid}
+.tabs{display:flex;gap:4px;margin:12px max(4vw,14px) 0;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:4px}
+.tabs button{flex:1;padding:0 4px;min-height:44px;border:0;border-radius:10px;background:none;font-weight:600;color:var(--mut)}
+.tabs button[aria-selected=true]{background:var(--acc2);color:var(--ink)}
+.pane{margin:12px max(4vw,14px) 28px;display:none}.pane.on{display:block}
+.lab{font-size:13px;color:var(--mut);margin:12px 0 6px}
+.strip{display:flex;gap:8px;overflow-x:auto;scroll-snap-type:x mandatory;padding:2px 2px 8px}
+.chip{flex:none;min-height:44px;min-width:44px;padding:0 12px;border-radius:12px;border:1px solid var(--line);background:var(--card);font-weight:600;scroll-snap-align:start}
+.chip[aria-pressed=true]{border-color:var(--acc);box-shadow:inset 0 0 0 2px var(--acc)}
+.sw{flex:none;width:64px;border:0;background:none;padding:0;scroll-snap-align:start;text-align:center;font-size:12px;color:var(--mut)}
+.sw i{display:block;height:56px;border-radius:12px;margin-bottom:4px;border:2px solid transparent}
+.sw[aria-pressed=true] i{border-color:var(--acc);box-shadow:0 0 0 2px var(--bg) inset}
+.now{display:flex;align-items:center;gap:12px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px;margin-top:6px}
+.now i{width:44px;height:44px;border-radius:10px;flex:none}.now b{display:block;font-size:20px;line-height:1.1}.now span{font-size:13px;color:var(--mut)}.now .btn{margin-left:auto}
+input[type=range]{width:100%;accent-color:var(--acc);height:36px}
+.note{font-size:13px;color:var(--mut);margin:8px 0 0}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px;margin-top:10px}
+.bar{display:flex;align-items:center;gap:8px;margin:6px 0;font-size:14px}.bar i{height:14px;border-radius:7px;background:var(--acc)}.bar span{white-space:nowrap}
+.likes{display:flex;gap:8px;flex-wrap:wrap}
+.likes button{display:flex;align-items:center;gap:6px;min-height:40px;padding:0 10px;border-radius:10px;border:1px solid var(--line);background:var(--card);font-size:14px}
+.likes i{width:18px;height:18px;border-radius:5px}
+.err{color:var(--acc);font-weight:600}
+.grp{display:flex;gap:6px;flex-wrap:wrap}.grp .chip{min-height:40px;padding:0 10px}
+.tech{display:inline-block;background:var(--acc2);border-radius:8px;padding:2px 8px;font-size:13px;font-weight:600;margin:4px 0 6px}
+.zone{border-top:1px solid var(--line);padding-top:10px;margin-top:10px}.zone b{font-size:15px}
+.ln{display:flex;justify-content:space-between;gap:10px;font-size:15px;padding:3px 0}.ln span:last-child{font-weight:700;white-space:nowrap;text-align:right}
+.why{font-size:13px;color:var(--mut);margin:4px 0 0}
+.warn{margin:10px 0 0;padding:0;list-style:none}.warn li{font-size:14px;padding:8px 10px;border-radius:10px;background:var(--acc2);margin-top:6px}.warn li.info{background:none;border:1px solid var(--line)}
+details{margin-top:14px;font-size:14px}summary{cursor:pointer;color:var(--mut);min-height:36px}
+.set{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr) minmax(0,1fr);gap:6px;align-items:center;margin-top:6px}
+input[type=text],input[type=tel],input[type=date],input[type=number],input[inputmode],select,textarea{font:inherit;font-size:16px;width:100%;min-height:44px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);padding:0 10px}
+textarea{min-height:70px;padding:8px 10px}
+.list{display:grid;gap:8px;margin-top:10px}
+.item{display:flex;align-items:center;gap:10px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px;text-align:left;width:100%;min-height:56px}
+.item small{display:block;color:var(--mut);font-size:13px}.item .grow{flex:1}
+.visit{border-top:1px solid var(--line);padding-top:10px;margin-top:10px}
+.ph{display:flex;gap:8px;overflow-x:auto;margin-top:8px}.ph figure{margin:0;flex:none;text-align:center;font-size:12px;color:var(--mut)}.ph img{display:block;height:120px;border-radius:10px}
+pre.ftxt{white-space:pre-wrap;font:13px/1.45 Figtree,system-ui,sans-serif;background:var(--bg);border-radius:10px;padding:8px;margin:8px 0 0}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:8px;margin-top:10px}
+.grid button{border:0;padding:0;background:none;text-align:left;font-size:13px;color:var(--mut)}.grid img{width:100%;aspect-ratio:3/4;object-fit:cover;border-radius:12px;display:block}
+.ov{position:fixed;inset:0;z-index:20;background:var(--bg);display:none;flex-direction:column}.ov.on{display:flex}
+.ov .top{display:flex;justify-content:space-between;align-items:center;padding:10px 14px;gap:10px}
+.viewer{flex:1;display:flex;overflow-x:auto;scroll-snap-type:x mandatory}
+.viewer figure{flex:none;width:100%;margin:0;scroll-snap-align:center;display:grid;place-items:center;padding:0 10px}
+.viewer img{max-width:100%;max-height:70vh;border-radius:14px}.viewer figcaption{text-align:center;margin-top:8px;font-weight:600}
+.lock{align-items:center;justify-content:center;gap:16px;padding:20px}
+.dots{display:flex;gap:14px;margin:8px 0}.dots i{width:16px;height:16px;border-radius:50%;border:2px solid var(--acc)}.dots i.f{background:var(--acc)}
+.pad{display:grid;grid-template-columns:repeat(3,72px);gap:12px}.pad button{height:72px;border-radius:50%;border:1px solid var(--line);background:var(--card);font-size:26px;font-weight:600}
+.dlg{position:fixed;inset:0;z-index:30;background:rgba(0,0,0,.45);display:none;place-items:center;padding:20px}.dlg.on{display:grid}
+.dlg div{background:var(--card);border-radius:16px;padding:18px;max-width:420px;width:100%}
+.ref{display:flex;gap:10px;align-items:center}.ref canvas{width:64px;border-radius:8px;flex:none}
+.calcv{width:100%;border-radius:12px;display:block;touch-action:manipulation}
+</style>
+</head>
+<body>
+<header>
+  <div><h1>Renk Prova</h1><p class="priv">Fotoğraflar ve kayıtlar bu telefonda kalır, hiçbir yere yüklenmez.</p></div>
+  <button class="btn sm" id="lockNow" hidden>Kilitle</button>
+</header>
+<nav class="main" id="nav">
+  <button data-v="prova" aria-current="true">Prova</button>
+  <button data-v="must" aria-current="false">Müşteriler</button>
+  <button data-v="kat" aria-current="false">Katalog</button>
+  <button data-v="ayar" aria-current="false">Ayarlar</button>
+</nav>
+
+<!-- ============ PROVA ============ -->
+<section class="view on" id="v-prova">
+  <div class="custbar"><span class="who" id="who">Müşteri seçilmedi</span><button class="btn sm" id="pickCust">Müşteri seç</button><button class="btn sm" id="yeni" hidden>Yeni prova</button></div>
+  <div class="stage" id="stage">
+    <div class="empty" id="empty">
+      <strong>Müşterinin saçını çekin</strong>
+      <p>Saç görünür olsun. Omza beyaz bir kâğıt koymak renk ölçümünü düzeltir.</p>
+      <div class="row">
+        <label class="btn pri">Fotoğraf çek<input id="cam" type="file" accept="image/*" capture="environment" hidden></label>
+        <label class="btn">Galeriden seç<input id="gal" type="file" accept="image/*" hidden></label>
+      </div>
+    </div>
+    <canvas id="cv" hidden></canvas>
+    <div class="busy" id="busy">Saç bulunuyor…</div>
+  </div>
+
+  <div id="work" hidden>
+    <div class="tabs" role="tablist">
+      <button role="tab" aria-selected="true" data-t="renk">Renk</button>
+      <button role="tab" aria-selected="false" data-t="secim">Seçim</button>
+      <button role="tab" aria-selected="false" data-t="olcum">Ölçüm</button>
+      <button role="tab" aria-selected="false" data-t="formul">Formül</button>
+    </div>
+
+    <section class="pane on" id="p-renk">
+      <div class="row l"><button class="chip" id="mSingle" aria-pressed="true">Tek renk</button><button class="chip" id="mOmbre" aria-pressed="false">Ombre / sombre</button>
+        <label class="btn sm" style="margin-left:auto">Örnek fotoğraftan al<input id="refIn" type="file" accept="image/*" hidden></label></div>
+      <div class="card" id="refBox" hidden></div>
+      <div class="lab" id="labA">Seviye</div>
+      <div class="strip" id="levels"></div>
+      <div class="lab">Ton</div>
+      <div class="strip" id="tones"></div>
+      <div id="ombreBox" hidden>
+        <div class="lab">Uçlar / ışıklar: seviye</div><div class="strip" id="levels2"></div>
+        <div class="lab">Uçlar / ışıklar: ton</div><div class="strip" id="tones2"></div>
+        <div class="lab">Geçiş yüksekliği (yukarı ↔ aşağı)</div>
+        <input type="range" id="start" min="5" max="75" value="30" aria-label="Geçiş yüksekliği">
+      </div>
+      <div class="now">
+        <i id="nowSw"></i>
+        <div><b id="nowCode">7.3</b><span id="nowName">Dore kumral</span></div>
+        <button class="btn pri" id="like">Beğendi</button>
+      </div>
+      <div class="lab">Yoğunluk</div>
+      <input type="range" id="str" min="30" max="100" value="85" aria-label="Yoğunluk">
+      <div class="lab">Karşılaştır (sol: önce, sağ: sonra)</div>
+      <input type="range" id="split" min="0" max="100" value="0" aria-label="Karşılaştır">
+      <div id="likeBox" hidden><div class="lab">Beğenilenler</div><div class="likes" id="likes"></div></div>
+      <p class="note">Kodlar uluslararası numara sistemidir (seviye.ton). Ayarlar › Kartela ile kendi kartelanıza göre ayarlanır.</p>
+    </section>
+
+    <section class="pane" id="p-secim">
+      <p class="note" id="segNote">Pembe alan saç olarak seçildi. Eksik yeri parmakla ekleyin, taşan yeri silin.</p>
+      <div class="row l" style="margin-top:10px">
+        <button class="chip" id="mAdd" aria-pressed="true">Ekle</button><button class="chip" id="mDel" aria-pressed="false">Sil</button>
+        <button class="chip" id="mUndo">Geri al</button><button class="chip" id="mAuto">Otomatiğe dön</button>
+      </div>
+      <div class="lab">Fırça boyu</div>
+      <input type="range" id="brush" min="6" max="80" value="28" aria-label="Fırça boyu">
+    </section>
+
+    <section class="pane" id="p-olcum">
+      <div class="card" id="readOut">Ölçüm için fotoğraf yükleyin.</div>
+      <div class="lab">Işık düzeltme</div>
+      <div class="row l"><button class="chip" id="wbPick" aria-pressed="false">Beyaz kâğıda dokun</button><button class="chip" id="wbReset">Sıfırla</button></div>
+      <p class="note">Dükkân lambası sarıysa ölçüm koyu/sıcak çıkar. "Beyaz kâğıda dokun"a basıp fotoğraftaki kâğıda dokunun. Seviyeler tahminidir; son karar kuaförün gözü.</p>
+    </section>
+
+    <section class="pane" id="p-formul">
+      <div class="lab">Marka</div><div class="grp" id="fBrand"></div>
+      <div class="lab">Kök seviyesi (doğal/yeni çıkan)</div><div class="grp" id="fRoot"></div>
+      <div class="lab">Saçın durumu</div><div class="grp" id="fDyed"></div>
+      <div id="lenBox"><div class="lab">Boyların şimdiki seviyesi</div><div class="grp" id="fLen"></div></div>
+      <div class="lab">Beyaz oranı</div><div class="grp" id="fGray"></div>
+      <div class="lab">Uzunluk</div><div class="grp" id="fLong"></div>
+      <div class="lab">Yoğunluk</div><div class="grp" id="fDens"></div>
+      <div class="card" id="fOut"></div>
+      <div class="row l" style="margin-top:10px"><button class="btn pri" id="fSave">Müşteri kartına kaydet</button><button class="btn" id="fCopy">Kopyala</button></div>
+      <label class="note" id="stockLbl" style="display:flex;gap:8px;align-items:center" hidden><input type="checkbox" id="fStock" checked style="width:20px;height:20px"> Kullanılan tüpleri stoktan düş</label>
+      <div class="card" id="quick" hidden>
+        <b>Yeni müşteri</b>
+        <div class="lab">Ad soyad</div><input type="text" id="qName" autocomplete="off">
+        <div class="lab">Telefon (isteğe bağlı)</div><input type="tel" id="qTel" autocomplete="off">
+        <div class="row l" style="margin-top:10px"><button class="btn pri" id="qOk">Kaydet</button><button class="btn" id="qCancel">Vazgeç</button></div>
+      </div>
+      <p class="note" id="fMsg"></p>
+    </section>
+  </div>
+</section>
+
+<!-- ============ MÜŞTERİLER ============ -->
+<section class="view" id="v-must"><div class="wrap">
+  <div id="mList">
+    <p class="note" id="pickNote" hidden><b>Provaya bağlanacak müşteriyi seçin.</b></p>
+    <div class="row l"><input type="text" id="mSearch" placeholder="Ad veya telefon ara" style="flex:1"><button class="btn pri" id="mNew">+ Yeni</button></div>
+    <div class="list" id="mItems"></div>
+  </div>
+  <div id="mDetail" hidden></div>
+  <p class="note" id="dbNote"></p>
+</div></section>
+
+<!-- ============ KATALOG ============ -->
+<section class="view" id="v-kat"><div class="wrap">
+  <p class="note" style="margin-top:0">Kendi model fotoğraflarınız. Müşteriye tam ekran gösterin, beğendiği model kartına işlenir.</p>
+  <div class="row l"><label class="btn pri">+ Model fotoğrafı ekle<input id="katIn" type="file" accept="image/*" multiple hidden></label></div>
+  <div class="row l" style="margin-top:10px" id="katFilter"></div>
+  <div class="grid" id="katGrid"></div>
+</div></section>
+
+<!-- ============ AYARLAR ============ -->
+<section class="view" id="v-ayar"><div class="wrap">
+  <div class="card"><h3>PIN kilidi</h3><p class="note" id="pinState"></p><div class="row l" style="margin-top:8px"><button class="btn" id="pinSet">PIN belirle / değiştir</button><button class="btn" id="pinOff">PIN'i kaldır</button></div>
+    <p class="note">Uygulama açılırken ve 2 dakikadan uzun arka planda kalınca kilitlenir.</p></div>
+
+  <div class="card"><h3>Kartela kalibrasyonu</h3>
+    <p class="note">Kartelanızı dükkân ışığında çekin, birkaç tutama dokunup numarasını seçin (en az 3, farklı seviyelerden). Ölçüm ve prova renkleri sizin kartelanıza göre ayarlanır.</p>
+    <div class="row l" style="margin-top:8px"><label class="btn">Kartela fotoğrafı<input id="calIn" type="file" accept="image/*" hidden></label><button class="btn" id="calClear">Kalibrasyonu sil</button></div>
+    <canvas id="calCv" class="calcv" hidden></canvas>
+    <div id="calForm" hidden><div class="lab">Dokunduğunuz tutamın numarası</div><div class="grp" id="calL"></div><div class="grp" id="calT" style="margin-top:6px"></div><div class="row l" style="margin-top:8px"><button class="btn pri" id="calAdd">Ekle</button></div></div>
+    <div class="likes" id="calList" style="margin-top:10px"></div></div>
+
+  <div class="card"><h3>Stok</h3><p class="note">Tüp sayısı. Formül kaydedilirken kullanılan miktar düşülür, azalanlar formülde uyarılır.</p>
+    <div class="set" style="grid-template-columns:minmax(0,1.3fr) minmax(0,1fr) minmax(0,.8fr) auto"><select id="stB"></select><input type="text" id="stC" placeholder="7.3"><input inputmode="decimal" id="stN" placeholder="adet"><button class="btn sm pri" id="stAdd">Ekle</button></div>
+    <div class="list" id="stList"></div></div>
+
+  <div class="card"><h3>Marka ayarları</h3><div id="fSet"></div><p class="note">Kendi karışım alışkanlığınızı girin (bir tüpe kaç ölçek oksidan).</p></div>
+
+  <div class="card"><h3>Gizlilik ve yedek</h3>
+    <label style="display:flex;gap:8px;align-items:center;margin-top:6px"><input type="checkbox" id="keepPh" checked style="width:20px;height:20px"> Fotoğrafları müşteri kartına kaydet</label>
+    <p class="note">Kayıtlar bu tarayıcının hafızasında durur. Tarayıcı verisi silinirse kaybolur: haftada bir yedek alın. Yedek dosyası telefonun İndirilenler klasörüne iner.</p>
+    <div class="row l" style="margin-top:8px"><button class="btn" id="bkSave">Yedek al</button><label class="btn">Yedekten geri yükle<input id="bkIn" type="file" accept=".json,application/json" hidden></label></div>
+    <p class="note" id="bkMsg"></p></div>
+</div></section>
+
+<div class="ov" id="viewer"><div class="top"><button class="btn sm" id="vClose">Kapat</button><button class="btn sm pri" id="vLike">Müşteri bunu beğendi</button></div><div class="viewer" id="vStrip"></div></div>
+<div class="ov lock" id="lock"><h2 id="lockT">PIN girin</h2><div class="dots" id="dots"><i></i><i></i><i></i><i></i></div><p class="err" id="lockE"></p><div class="pad" id="pad"></div><button class="btn sm" id="forgot" style="margin-top:14px">PIN'i unuttum</button><button class="btn sm" id="lockX" style="margin-top:14px">Vazgeç</button></div>
+<div class="dlg" id="dlg"><div><p id="dlgT"></p><div class="row l"><button class="btn pri" id="dlgY">Evet</button><button class="btn" id="dlgN">Vazgeç</button></div></div></div>
+
+<script type="module">
+{
+const $=id=>document.getElementById(id);
+const esc=x=>String(x??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+const trd=d=>new Date(d).toLocaleDateString('tr-TR');
+function ask(t){return new Promise(r=>{$('dlgT').textContent=t;$('dlg').classList.add('on');$('dlgY').onclick=()=>{$('dlg').classList.remove('on');r(true)};$('dlgN').onclick=()=>{$('dlg').classList.remove('on');r(false)}})}
+
+/* ---------- yerel veritabanı (IndexedDB, yoksa hafıza) ---------- */
+const DB={db:null,ok:false,mem:{cust:new Map(),visit:new Map(),model:new Map(),kv:new Map()}};
+async function dbOpen(){try{DB.db=await new Promise((res,rej)=>{const r=indexedDB.open('renkprova',1);r.onupgradeneeded=()=>{for(const s of['cust','visit','model','kv'])r.result.createObjectStore(s,{keyPath:'id'})};r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)});DB.ok=true}catch(e){DB.ok=false}}
+function tx(s,m,f){return new Promise((res,rej)=>{const t=DB.db.transaction(s,m),q=f(t.objectStore(s));t.oncomplete=()=>res(q&&q.result);t.onerror=()=>rej(t.error)})}
+const put=async(s,o)=>{if(DB.ok)await tx(s,'readwrite',x=>x.put(o));else DB.mem[s].set(o.id,o)};
+const all=async s=>DB.ok?await tx(s,'readonly',x=>x.getAll()):[...DB.mem[s].values()];
+const del=async(s,id)=>{if(DB.ok)await tx(s,'readwrite',x=>x.delete(id));else DB.mem[s].delete(id)};
+const kvGet=async(k,d)=>{const a=(await all('kv')).find(x=>x.id===k);return a?a.v:d};
+const kvSet=(k,v)=>put('kv',{id:k,v});
+let CUST=[],VIS=[],MODELS=[],CAL=[],STOCK=[];
+async function reload(){CUST=await all('cust');VIS=(await all('visit')).sort((a,b)=>b.date.localeCompare(a.date));MODELS=await all('model');CAL=await kvGet('calib',[]);STOCK=await kvGet('stock',[])}
+
+/* ---------- renk matematiği ---------- */
+const LV=[,{n:'Siyah',L:14},{n:'Çok koyu kestane',L:18},{n:'Koyu kestane',L:22},{n:'Kestane',L:27},{n:'Açık kestane',L:32},{n:'Koyu kumral',L:38},{n:'Kumral',L:45},{n:'Açık kumral',L:54},{n:'Koyu sarı',L:64},{n:'Açık sarı',L:74}];
+const TN=[{k:'0',n:'Doğal',a:l=>2+l*.3,b:l=>6+l*1.2},{k:'1',n:'Küllü',a:()=>-1,b:l=>3+l*.6},{k:'3',n:'Dore',a:l=>3+l*.3,b:l=>14+l*2},{k:'13',n:'Bej',a:l=>1+l*.15,b:l=>5+l*.85},{k:'2',n:'İrize',a:()=>7,b:()=>-5},{k:'4',n:'Bakır',a:()=>19,b:()=>27},{k:'5',n:'Akaju',a:()=>18,b:()=>5},{k:'6',n:'Kızıl',a:()=>32,b:()=>15},{k:'7',n:'Kahve',a:()=>5,b:()=>11}];
+const lin=v=>(v/=255)<=.04045?v/12.92:((v+.055)/1.055)**2.4;
+const gam=v=>{v=v<=.0031308?12.92*v:1.055*v**(1/2.4)-.055;return v<0?0:v>1?255:v*255};
+const LUT=new Float32Array(256).map((_,i)=>lin(i));
+const fx=t=>t>.008856?Math.cbrt(t):7.787*t+16/116;
+function toLab(r,g,b,o,i){r=LUT[r];g=LUT[g];b=LUT[b];const x=fx((.4124*r+.3576*g+.1805*b)/.95047),y=fx(.2126*r+.7152*g+.0722*b),z=fx((.0193*r+.1192*g+.9505*b)/1.08883);o[i]=116*y-16;o[i+1]=500*(x-y);o[i+2]=200*(y-z)}
+const fi=t=>t>.206893?t*t*t:(t-16/116)/7.787;
+function toRgb(L,a,b){const y=(L+16)/116,x=fi(a/500+y)*.95047,Y=fi(y),z=fi(y-b/200)*1.08883;return[gam(3.2406*x-1.5372*Y-.4986*z),gam(-.9689*x+1.8758*Y+.0415*z),gam(.0557*x-.204*Y+1.057*z)]}
+const defLab=(l,t)=>{const T=TN[t],c=.45+l/18;return[LV[l].L,T.a(l)*c,T.b(l)*c]};
+// kalibrasyon: kartela noktaları seviye eğrisini ve ton kaymasını düzeltir
+function calCurve(){const m=new Map();for(const p of CAL){const a=m.get(p.l)||[];a.push(p.L);m.set(p.l,a)}return[...m].map(([l,a])=>[l,a.reduce((x,y)=>x+y,0)/a.length]).sort((a,b)=>a[0]-b[0])}
+function levelToL(l){const c=calCurve();if(c.length<2)return LV[Math.round(l)]?.L??LV[10].L;let i=c.findIndex(p=>p[0]>=l);if(i<=0)i=1;if(i===-1)i=c.length-1;if(i>=c.length)i=c.length-1;const[l0,L0]=c[i-1],[l1,L1]=c[i];return L0+(L1-L0)*(l-l0)/((l1-l0)||1)}
+function toLevel(L){const c=calCurve();if(c.length>=2){let i=c.findIndex(p=>p[1]>=L);if(i<=0)i=1;if(i===-1)i=c.length-1;const[l0,L0]=c[i-1],[l1,L1]=c[i];return Math.max(1,Math.min(10,l0+(l1-l0)*(L-L0)/((L1-L0)||1)))}
+  if(L<=LV[1].L)return 1;for(let i=1;i<10;i++)if(L<=LV[i+1].L)return i+(L-LV[i].L)/(LV[i+1].L-LV[i].L);return 10}
+function target(l,t){const ex=CAL.filter(p=>p.l===l&&p.t===t);if(ex.length)return[0,1,2].map(k=>ex.reduce((s,p)=>s+[p.L,p.a,p.b][k],0)/ex.length);
+  const d=defLab(l,t);if(!CAL.length)return d;let da=0,db=0;for(const p of CAL){const q=defLab(p.l,p.t);da+=p.a-q[1];db+=p.b-q[2]}return[levelToL(l),d[1]+da/CAL.length,d[2]+db/CAL.length]}
+const hex=(l,t)=>{const[r,g,b]=toRgb(...target(l,t));return`rgb(${r|0},${g|0},${b|0})`};
+const code=(l,t)=>`${l}.${TN[t].k}`;
+const cname=(l,t)=>`${code(l,t)} ${TN[t].n} ${LV[l].n.toLowerCase()}`;
+function nearest(L,a,b){const l=Math.max(1,Math.min(10,Math.round(toLevel(L))));let bt=0,bd=1e9;TN.forEach((T,t)=>{if(T.k==='7'&&l>=8)return;const q=target(l,t),d=(q[1]-a)**2+(q[2]-b)**2;if(d<bd){bd=d;bt=t}});return{l,t:bt,lf:toLevel(L)}}
+
+/* ---------- durum ---------- */
+const S={cust:null,model:null,om:false,start:30};
+let REF=null,lastRows=null,lv=7,tn=2,lv2=9,tn2=3,W=0,H=0,src=null,base=null,Lab=null,ai=null,mean=[40,5,10],box=[0,1],seg=null,mode='renk',brushMode=1,undo=[],wbOn=false;
+const cv=$('cv'),cx=cv.getContext('2d',{willReadFrequently:true});
+const mk=document.createElement('canvas'),mx=mk.getContext('2d',{willReadFrequently:true});
+
+/* ---------- bölüm menüsü ---------- */
+function go(v){document.querySelectorAll('#nav button').forEach(b=>b.setAttribute('aria-current',b.dataset.v===v));document.querySelectorAll('.view').forEach(x=>x.classList.toggle('on',x.id==='v-'+v));
+  if(v==='must'){showList()}if(v==='kat')drawKat();if(v==='ayar')drawAyar();scrollTo(0,0)}
+$('nav').onclick=e=>{const b=e.target.closest('[data-v]');if(b){pickMode=false;go(b.dataset.v)}};
+function drawWho(){const c=CUST.find(x=>x.id===S.cust),m=MODELS.find(x=>x.id===S.model);$('who').innerHTML=(c?`Müşteri: <b>${esc(c.name)}</b>`:'Müşteri seçilmedi')+(m?` · Model: <b>${esc(m.title||'seçildi')}</b>`:'');$('pickCust').textContent=c?'Değiştir':'Müşteri seç'}
+let pickMode=false;$('pickCust').onclick=()=>{pickMode=true;go('must')};
+
+/* ---------- renk seçiciler ---------- */
+function strips(lid,tid,getL,getT,set){
+  $(lid).innerHTML=LV.map((v,i)=>v?`<button class="chip" data-l="${i}" title="${v.n}">${i}</button>`:'').join('');
+  const draw=()=>{$(lid).querySelectorAll('.chip').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.l===getL()));$(tid).innerHTML=TN.map((t,i)=>`<button class="sw" data-t="${i}" aria-pressed="${i===getT()}"><i style="background:${hex(getL(),i)}"></i>${t.n}</button>`).join('')};
+  $(lid).onclick=e=>{const b=e.target.closest('[data-l]');if(b){set(+b.dataset.l,getT());changed()}};
+  $(tid).onclick=e=>{const b=e.target.closest('[data-t]');if(b){set(getL(),+b.dataset.t);changed()}};
+  return draw}
+const drawA=strips('levels','tones',()=>lv,()=>tn,(l,t)=>{lv=l;tn=t});
+const drawB=strips('levels2','tones2',()=>lv2,()=>tn2,(l,t)=>{lv2=l;tn2=t});
+function syncNow(){drawA();drawB();$('ombreBox').hidden=!S.om;$('labA').textContent=S.om?'Kök: seviye':'Seviye';$('mSingle').setAttribute('aria-pressed',!S.om);$('mOmbre').setAttribute('aria-pressed',S.om);
+  $('nowSw').style.background=S.om?`linear-gradient(${hex(lv,tn)},${hex(lv2,tn2)})`:hex(lv,tn);$('nowCode').textContent=S.om?`${code(lv,tn)} → ${code(lv2,tn2)}`:code(lv,tn);$('nowName').textContent=S.om?'Ombre / sombre':`${TN[tn].n} ${LV[lv].n.toLowerCase()}`}
+function changed(){syncNow();render();fRun()}
+$('mSingle').onclick=()=>{S.om=false;changed()};$('mOmbre').onclick=()=>{S.om=true;changed()};
+$('start').oninput=()=>{S.start=+$('start').value;later()};
+document.querySelector('.tabs').onclick=e=>{const b=e.target.closest('[data-t]');if(!b)return;mode=b.dataset.t;document.querySelectorAll('.tabs button').forEach(x=>x.setAttribute('aria-selected',x===b));document.querySelectorAll('.pane').forEach(p=>p.classList.toggle('on',p.id==='p-'+mode));if(mode==='olcum')measure();if(mode==='formul')fPrefill();render()};
+function showTab(t){document.querySelector(`.tabs [data-t=${t}]`).click()}
+
+/* ---------- yapay zekâ: saç bulma (telefonun içinde) ---------- */
+async function getSeg(){if(seg)return seg;const m=await import('./vision_bundle.mjs');const fs=await m.FilesetResolver.forVisionTasks(new URL('./wasm',location.href).href);
+  const j=await(await fetch(new URL('./models/hair.json',location.href))).json(),bin=atob(j.b64),buf=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)buf[i]=bin.charCodeAt(i);
+  seg=await m.ImageSegmenter.createFromOptions(fs,{baseOptions:{modelAssetBuffer:buf,delegate:'CPU'},runningMode:'IMAGE',outputConfidenceMasks:true,outputCategoryMask:false});return seg}
+async function hairMask(canvas,w,h){const sg=await getSeg();let out=null;sg.segment(canvas,r=>{const ms=r.confidenceMasks,f=ms[ms.length-1].getAsFloat32Array();out=new Uint8ClampedArray(w*h);for(let i=0;i<f.length&&i<out.length;i++)out[i]=f[i]*255});return out}
+
+async function load(file){
+  if(!file)return;$('busy').textContent='Fotoğraf açılıyor…';$('busy').classList.add('on');
+  try{
+    const bmp=await createImageBitmap(file,{imageOrientation:'from-image'});
+    const s=Math.min(1,1280/Math.max(bmp.width,bmp.height));W=Math.round(bmp.width*s);H=Math.round(bmp.height*s);
+    cv.width=mk.width=W;cv.height=mk.height=H;cx.drawImage(bmp,0,0,W,H);
+    base=cx.getImageData(0,0,W,H);wbOn=false;prep(base.data);lastRows=null;zoneLv=null;F.pre=false;
+    $('empty').hidden=true;cv.hidden=false;$('work').hidden=false;$('yeni').hidden=false;fit();
+    $('busy').textContent='Saç bulunuyor…';ai=null;undo=[];
+    try{ai=await hairMask(cv,W,H);setMask(ai);$('segNote').textContent='Pembe alan saç olarak seçildi. Eksik yeri parmakla ekleyin, taşan yeri silin.'}
+    catch(err){console.log(err);mx.clearRect(0,0,W,H);$('segNote').innerHTML='<span class="err">Otomatik saç bulma bu cihazda açılamadı.</span> Saçı parmağınızla boyayarak seçin.';showTab('secim')}
+    stats();render();fRun();
+  }catch(err){$('busy').textContent='Fotoğraf açılamadı';console.log(err);setTimeout(()=>$('busy').classList.remove('on'),1500);return}
+  $('busy').classList.remove('on');
+}
+function prep(d){Lab=new Float32Array(W*H*3);src=new Uint8ClampedArray(d);for(let i=0,j=0;i<d.length;i+=4,j+=3)toLab(d[i],d[i+1],d[i+2],Lab,j)}
+function setMask(a){const im=mx.createImageData(W,H);for(let i=0;i<W*H;i++){const p=i*4;im.data[p]=im.data[p+1]=im.data[p+2]=255;im.data[p+3]=a?a[i]:0}mx.putImageData(im,0,0)}
+function alpha(){const t=document.createElement('canvas');t.width=W;t.height=H;const c=t.getContext('2d',{willReadFrequently:true});c.filter='blur(1.5px)';c.drawImage(mk,0,0);return c.getImageData(0,0,W,H).data}
+function stats(){const a=mx.getImageData(0,0,W,H).data,rc=new Uint32Array(H);let s=0,L=0,A=0,B=0;for(let i=0;i<W*H;i++){if(a[i*4+3]>140){s++;L+=Lab[i*3];A+=Lab[i*3+1];B+=Lab[i*3+2];rc[(i/W)|0]++}}
+  if(s>50){mean=[L/s,A/s,B/s];let c=0,y0=0,y1=H-1;for(let y=0;y<H;y++){c+=rc[y];if(c<s*.02)y0=y+1;if(c<=s*.98)y1=y}box=[y0,Math.max(y0+1,y1)]}}
+$('cam').onchange=e=>load(e.target.files[0]);$('gal').onchange=e=>load(e.target.files[0]);
+
+/* ---------- boyama (tek renk ve ombre) ---------- */
+const conF=Lt=>{const rt=Lt/Math.max(mean[0],8);return rt>=1?Math.min(1.8,Math.sqrt(rt)):Math.max(.3,rt**2.5)};
+function render(){
+  if(!src)return;const out=cx.createImageData(W,H),o=out.data,a=alpha(),k=$('str').value/100,sp=$('split').value/100*W,show=mode==='secim';
+  const A=target(lv,tn),B=S.om?target(lv2,tn2):A,cA=conF(A[0]),cB=conF(B[0]),ys=box[0]+(box[1]-box[0])*S.start/100,bh=Math.max(10,(box[1]-box[0])*.35);
+  for(let y=0,i=0;y<H;y++){const fy=S.om?Math.min(1,Math.max(0,(y-ys)/bh)):0;for(let x=0;x<W;x++,i++){
+    const p=i*4,j=i*3;let r=src[p],g=src[p+1],b=src[p+2];const m=a[p+3]/255;
+    if(show){if(m>0){r+=(236-r)*m*.55;g+=(64-g)*m*.55;b+=(140-b)*m*.55}}
+    else if(m>0&&x>=sp){let f=fy;if(S.om)f=Math.min(1,Math.max(0,fy+(Lab[j]-mean[0])/55));
+      const Lt=A[0]+(B[0]-A[0])*f,at=A[1]+(B[1]-A[1])*f,bt=A[2]+(B[2]-A[2])*f,con=cA+(cB-cA)*f,L=Lt+(Lab[j]-mean[0])*con,
+        n=toRgb(L<2?2:L>98?98:L,at+(Lab[j+1]-mean[1])*.35,bt+(Lab[j+2]-mean[2])*.35),w=m*k;r+=(n[0]-r)*w;g+=(n[1]-g)*w;b+=(n[2]-b)*w}
+    o[p]=r;o[p+1]=g;o[p+2]=b;o[p+3]=255}}
+  cx.putImageData(out,0,0);if(!show&&sp>0){cx.fillStyle='#fff';cx.fillRect(sp-1.5,0,3,H)}
+}
+let raf=0;const later=()=>{cancelAnimationFrame(raf);raf=requestAnimationFrame(render)};
+$('str').oninput=later;$('split').oninput=later;
+function fit(){if(!W)return;const cw=$('stage').clientWidth-2,mh=Math.max(320,innerHeight*.58),f=Math.min(cw/W,mh/H);cv.style.width=W*f+'px';cv.style.height=H*f+'px'}
+new ResizeObserver(fit).observe($('stage'));
+
+/* ---------- fırça ve beyaz nokta ---------- */
+const pt=(e,c=cv,w=W,h=H)=>{const r=c.getBoundingClientRect();return[(e.clientX-r.left)*w/r.width,(e.clientY-r.top)*h/r.height,w/r.width]};
+let drawing=false,last=null;
+function dab(x,y,sc){const rad=$('brush').value*sc/2;mx.globalCompositeOperation=brushMode?'source-over':'destination-out';mx.fillStyle=mx.strokeStyle='#fff';mx.lineWidth=rad*2;mx.lineCap='round';mx.beginPath();if(last){mx.moveTo(last[0],last[1]);mx.lineTo(x,y);mx.stroke()}else{mx.arc(x,y,rad,0,7);mx.fill()}last=[x,y];mx.globalCompositeOperation='source-over'}
+cv.addEventListener('pointerdown',e=>{if(!src)return;const[x,y,sc]=pt(e);if(wbOn){wb(x|0,y|0);return}if(mode!=='secim')return;cv.setPointerCapture(e.pointerId);undo.push(mx.getImageData(0,0,W,H));if(undo.length>15)undo.shift();drawing=true;last=null;dab(x,y,sc);later()});
+cv.addEventListener('pointermove',e=>{if(!drawing)return;const[x,y,sc]=pt(e);dab(x,y,sc);later()});
+const stop=()=>{if(drawing){drawing=false;last=null;stats();later()}};cv.addEventListener('pointerup',stop);cv.addEventListener('pointercancel',stop);
+const pr=(a,b)=>{$('mAdd').setAttribute('aria-pressed',a);$('mDel').setAttribute('aria-pressed',b)};
+$('mAdd').onclick=()=>{brushMode=1;pr(true,false)};$('mDel').onclick=()=>{brushMode=0;pr(false,true)};
+$('mUndo').onclick=()=>{const u=undo.pop();if(u){mx.putImageData(u,0,0);stats();render()}};
+$('mAuto').onclick=()=>{if(!ai)return;undo.push(mx.getImageData(0,0,W,H));setMask(ai);stats();render()};
+$('wbPick').onclick=()=>{wbOn=!wbOn;$('wbPick').setAttribute('aria-pressed',wbOn)};
+function wb(x,y){let R=0,G=0,B=0,n=0;const d=base.data;for(let j=-5;j<=5;j++)for(let i=-5;i<=5;i++){const X=x+i,Y=y+j;if(X<0||Y<0||X>=W||Y>=H)continue;const p=(Y*W+X)*4;R+=d[p];G+=d[p+1];B+=d[p+2];n++}
+  R/=n;G/=n;B/=n;const g=(R+G+B)/3,fr=g/R,fg=g/G,fb=g/B,o=new Uint8ClampedArray(d.length);for(let p=0;p<d.length;p+=4){o[p]=d[p]*fr;o[p+1]=d[p+1]*fg;o[p+2]=d[p+2]*fb;o[p+3]=255}
+  prep(o);wbOn=false;$('wbPick').setAttribute('aria-pressed',false);stats();measure();render()}
+$('wbReset').onclick=()=>{if(!base)return;prep(base.data);stats();measure();render()};
+
+/* ---------- ölçüm: tonları kümelere ayır ---------- */
+function clusters(Lv,Av,Bv){const v=Lv.map((L,i)=>i).sort((x,y)=>Lv[x]-Lv[y]),n=v.length;let c=[Lv[v[n*.15|0]],Lv[v[n*.5|0]],Lv[v[n*.85|0]]],lab=new Uint8Array(n);
+  for(let it=0;it<8;it++){const s=[0,0,0],cn=[0,0,0];for(let q=0;q<Lv.length;q++){const L=Lv[q];let k=0,d=Math.abs(L-c[0]);for(let z=1;z<3;z++){const dz=Math.abs(L-c[z]);if(dz<d){d=dz;k=z}}lab[q]=k;s[k]+=L;cn[k]++}c=c.map((x,k)=>cn[k]?s[k]/cn[k]:x)}
+  const r=[0,1,2].map(k=>{let a=0,b=0,cnt=0;for(let q=0;q<Lv.length;q++)if(lab[q]===k){a+=Av[q];b+=Bv[q];cnt++}return{L:c[k],a:cnt?a/cnt:0,b:cnt?b/cnt:0,p:cnt/Lv.length}});
+  return r.filter(x=>x.p>.06).sort((x,y)=>x.L-y.L)}
+let zoneLv=null;const med=v=>{if(!v.length)return null;v.sort((x,y)=>x-y);return v[v.length>>1]};
+function measure(){if(!src)return;const a=mx.getImageData(0,0,W,H).data,L=[],A=[],B=[],top=[],low=[],y0=box[0],bh=Math.max(1,box[1]-box[0]);for(let i=0;i<W*H;i+=2)if(a[i*4+3]>150){L.push(Lab[i*3]);A.push(Lab[i*3+1]);B.push(Lab[i*3+2]);const f=((i/W|0)-y0)/bh;if(f<.2)top.push(Lab[i*3]);else if(f>.4)low.push(Lab[i*3])}
+  const rL=med(top),lL=med(low);zoneLv=rL!=null&&lL!=null?{root:toLevel(rL),len:toLevel(lL)}:null;
+  if(L.length<200){$('readOut').textContent='Saç seçimi çok küçük. "Seçim" sekmesinden düzeltin.';return}
+  const rows=clusters(L,A,B).map(r=>({...r,l:toLevel(r.L),n:nearest(r.L,r.a,r.b)})),spread=rows[rows.length-1].l-rows[0].l;lastRows=rows;
+  $('readOut').innerHTML=`<b>Saçta okunan tonlar</b>`+rows.map(r=>`<div class="bar"><span>≈ ${r.l.toFixed(1)}</span><i style="width:${Math.round(r.p*50)}%;background:${hex(r.n.l,r.n.t)}"></i><span>%${Math.round(r.p*100)} · ${code(r.n.l,r.n.t)}</span></div>`).join('')+
+  (zoneLv?`<div class="why" style="margin-top:6px">Kök (üst kısım) ≈ ${zoneLv.root.toFixed(1)} · boylar ≈ ${zoneLv.len.toFixed(1)}</div>`:'')+`<p class="note" style="margin-top:6px">${spread<1.5?'Tek tonlu saç. Ortalama seviye ≈ '+toLevel(mean[0]).toFixed(1)+'.':'Çok tonlu saç (fark '+spread.toFixed(1)+' ton): balyaj/sombre gibi.'}${CAL.length>=3?' Kartela kalibrasyonu kullanılıyor.':''}</p>`}
+
+/* ---------- örnek fotoğraftan hedef renk ---------- */
+$('refIn').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;const box2=$('refBox');box2.hidden=false;box2.textContent='Örnek fotoğraf okunuyor…';
+  try{const bmp=await createImageBitmap(f,{imageOrientation:'from-image'}),s=Math.min(1,640/Math.max(bmp.width,bmp.height)),w=Math.round(bmp.width*s),h=Math.round(bmp.height*s),c=document.createElement('canvas');c.width=w;c.height=h;const g=c.getContext('2d',{willReadFrequently:true});g.drawImage(bmp,0,0,w,h);
+    const m=await hairMask(c,w,h),d=g.getImageData(0,0,w,h).data,L=[],A=[],B=[],Y=[],o=[0,0,0];for(let i=0;i<w*h;i++)if(m[i]>170){toLab(d[i*4],d[i*4+1],d[i*4+2],o,0);L.push(o[0]);A.push(o[1]);B.push(o[2]);Y.push(i/w|0)}const Ys=Y.slice().sort((x,y)=>x-y),y0=Ys[Ys.length*.02|0]||0,y1=Ys[Ys.length*.98|0]||h;
+    if(L.length<300){box2.innerHTML='<span class="err">Örnek fotoğrafta saç bulunamadı.</span>';return}
+    const zm=(f0,f1)=>{const q=[[],[],[]];for(let k=0;k<L.length;k++){const f=(Y[k]-y0)/Math.max(1,y1-y0);if(f>=f0&&f<f1){q[0].push(L[k]);q[1].push(A[k]);q[2].push(B[k])}}return q[0].length>50?q.map(v=>{v.sort((x,y)=>x-y);return v[v.length>>1]}):null};
+    const top=zm(0,.2),bot=zm(.55,1.01),rows=clusters(L,A,B).map(r=>({...r,n:nearest(r.L,r.a,r.b)})),hi=rows[rows.length-1].n,big=rows.reduce((x,y)=>y.p>x.p?y:x).n;
+    const rootN=top?nearest(...top):rows[0].n,botN=bot?nearest(...bot):hi,zd=top&&bot?toLevel(bot[0])-toLevel(top[0]):0,multi=zd>=1.2||hi.lf-rows[0].n.lf>=1.5;
+    REF={single:big,root:rootN,tip:hi.lf>botN.lf?hi:botN};
+    if(multi){S.om=true;lv=REF.root.l;tn=REF.root.t;lv2=REF.tip.l;tn2=REF.tip.t}else{S.om=false;lv=big.l;tn=big.t}
+    const th=document.createElement('canvas');th.width=w;th.height=h;th.getContext('2d').drawImage(c,0,0);
+    box2.innerHTML=`<div class="ref"><span></span><div><b>Örnek fotoğraf: ${multi?'çok tonlu (ombre/sombre)':'tek renk'}</b><div class="why">Kök ${esc(code(REF.root.l,REF.root.t))} · uçlar ${esc(code(REF.tip.l,REF.tip.t))} · ağırlıklı ton ${esc(code(big.l,big.t))}</div><div class="why">Instagram filtreleri rengi kaydırır; kartelayla kontrol edin.</div></div></div><div class="row l" style="margin-top:8px"><button class="chip" id="refOm" aria-pressed="${multi}">Ombre uygula</button><button class="chip" id="refSg" aria-pressed="${!multi}">Tek renk uygula</button></div>`;box2.querySelector('span').replaceWith(th);
+    const apply=om=>{S.om=om;if(om){lv=REF.root.l;tn=REF.root.t;lv2=REF.tip.l;tn2=REF.tip.t}else{lv=REF.single.l;tn=REF.single.t}$('refOm').setAttribute('aria-pressed',om);$('refSg').setAttribute('aria-pressed',!om);changed();$('stage').scrollIntoView({behavior:'smooth',block:'start'})};
+    $('refOm').onclick=()=>apply(true);$('refSg').onclick=()=>apply(false);
+    changed();$('stage').scrollIntoView({behavior:'smooth',block:'start'})}catch(err){console.log(err);box2.innerHTML='<span class="err">Örnek fotoğraf okunamadı.</span>'}};
+
+/* ---------- beğenilenler ---------- */
+const liked=[];
+$('like').onclick=()=>{const x={om:S.om,l:lv,t:tn,l2:lv2,t2:tn2};if(liked.some(y=>JSON.stringify(y)===JSON.stringify(x)))return;liked.push(x);$('likeBox').hidden=false;
+  $('likes').innerHTML=liked.map((x,i)=>`<button data-i="${i}"><i style="background:${x.om?`linear-gradient(${hex(x.l,x.t)},${hex(x.l2,x.t2)})`:hex(x.l,x.t)}"></i>${x.om?code(x.l,x.t)+' → '+code(x.l2,x.t2):code(x.l,x.t)+' '+TN[x.t].n}</button>`).join('')};
+$('likes').onclick=e=>{const b=e.target.closest('[data-i]');if(!b)return;const x=liked[+b.dataset.i];S.om=x.om;lv=x.l;tn=x.t;lv2=x.l2;tn2=x.t2;changed()};
+function clearProva(){src=base=Lab=ai=null;W=H=0;liked.length=0;$('likes').innerHTML='';$('likeBox').hidden=true;cv.hidden=true;$('empty').hidden=false;$('work').hidden=true;$('yeni').hidden=true;$('cam').value=$('gal').value='';$('readOut').textContent='Ölçüm için fotoğraf yükleyin.';$('refBox').hidden=true;S.cust=null;S.model=null;S.om=false;lastRows=null;F.pre=false;$('fMsg').textContent='';drawWho();syncNow()}
+$('yeni').onclick=clearProva;
+
+/* =================== FORMÜL MOTORU =================== */
+const BR={
+ asse:{n:'Asse',tube:60,r:1,est:true,vols:[3,6,9,12],hl:'Asse 12 serisi (ekstra platin)',hlR:2,hlEst:true,time:'kutu talimatı'},
+ maj:{n:"L'Oréal Majirel",tube:50,r:1.5,vols:[3.75,6,9,12],hl:'Majirel High Lift',hlR:2,time:'35 dk',warm:true},
+ inoa:{n:"L'Oréal Inoa",tube:60,r:1,vols:[3,6,9],hl:'',time:'35 dk'},
+ milk:{n:'Milk_shake Creative',tube:100,r:1.5,vols:[3,6,9,12],hl:'Milk_shake high lifter',hlR:2,time:'≈35 dk (kutudan teyit)'}};
+try{const sv=JSON.parse(localStorage.getItem('rp_set')||'{}');for(const k in sv)if(BR[k])Object.assign(BR[k],sv[k])}catch(e){}
+const F={brand:'asse',root:5,dyed:0,len:5,gray:0,long:2,dens:1,pre:false};
+try{const b=localStorage.getItem('rp_brand');if(BR[b])F.brand=b}catch(e){}
+const DY=['Boyasız (doğal)','Daha önce boyalı'],GR=['Yok',"%30'a kadar",'%30–50','%50–100'],LG=[['Dip boyası',35],['Kısa',40],['Orta',60],['Uzun',90],['Çok uzun',120]],DN=[['İnce',.8],['Normal',1],['Gür',1.25]];
+const volTxt=p=>`%${String(p).replace('.',',')} (${p===3.75?'12,5':Math.round(p*10/3)} vol)`;
+const pickVol=need=>{const v=BR[F.brand].vols;return v.find(x=>x>=need)??v[v.length-1]};
+const r5=g=>Math.max(5,Math.round(g/5)*5);
+const rt=r=>`1:${String(r).replace('.',',')}`;
+const tubes=(g,t)=>{const q=Math.round(g/t*4)/4,w=Math.floor(q),fr=['','¼','½','¾'][Math.round((q-w)*4)];return q<.25?'az':(w?w:'')+fr+' tüp'};
+const short=()=>BR[F.brand].n.split(' ').pop();
+function parts(l,t,g){const k=TN[t].k,main=k==='13'?[[`${l}.1`,.5],[`${l}.3`,.5]]:[[`${l}.${k}`,1]];
+  if(k==='0'||g<2)return{p:main,mix:''};const sh=g===2?2/3:.5,base=BR[F.brand].warm&&/^[34]$/.test(k)?`${l}.3`:`${l}.0`,bn=(base.endsWith('.3')?'dore baz (':'doğal baz (')+base+')';
+  return{p:[...main.map(([c,w])=>[c,w*sh]),[base,1-sh]],mix:g===2?'⅔ hedef + ⅓ '+bn:'½ hedef + ½ '+bn}}
+const under=l=>l<=6?'kırmızı-turuncu':l===7?'turuncu':l===8?'sarı-turuncu':'sarı';
+const isCool=t=>/^(0|1|13|2)$/.test(TN[t].k);
+function colorZone(Z,name,l,t,g,need,gray,whys,time,how){const b=BR[F.brand],{p,mix}=parts(l,t,gray),vol=pickVol(need);
+  Z.push({name,how,wait:/^son/.test(time||'')?'Dip boyasıyla birlikte, süre bitince hepsini durula.':(!time&&b.time==='kutu talimatı'?'Kutuda yazan süre kadar (çoğu boyada 30–35 dk).':(time||b.time)),items:p.map(([c,w])=>[`${short()} ${c}`,r5(g*w),1]),dev:volTxt(vol),ml:Math.round(g*b.r/5)*5,ratio:rt(b.r),time:time||b.time,why:[...whys,mix&&`Beyaz kapatma: ${mix}.`].filter(Boolean)})}
+const RINSE='Ilık suyla iyice durula, hafif şampuan, havluyla kurula (nemli kalsın).';
+const acmaZone=(Z,name,g,why,where,how)=>Z.push({name,how,wait:'En çok 50 dk. 10 dakikada bir bak; saç açık sarı (muz kabuğu içi rengi) olunca dur.',rinse:RINSE,items:[['Toz açıcı',r5(g*.5)]],dev:volTxt(6)+(where||''),ml:r5(g),ratio:'açıcının kutu oranı (çoğu 1:2)',time:'göz kontrolü, en çok 50 dk',why});
+const cilaZone=(Z,name,l,t,g,why,how)=>Z.push({name,how,wait:'15–20 dk. Ton oturunca dur, fazla bekletme.',cila:1,items:parts(l,t,0).p.map(([c,w])=>[c,r5(g*w)]),dev:'düşük (%1,9–%3) cila aktivatörü',ml:r5(g*1.5),ratio:'cila ürününün oranı (çoğu 1:1,5)',time:'15–20 dk, göz kontrolü',why});
+function formulaSingle(){
+  const b=BR[F.brand],l=lv,t=tn,k=TN[t].k,dens=DN[F.dens][1],full=LG[F.long][1]*dens,W=[],Z=[];
+  const lift=l-F.root,hlOK=b.hl&&F.root>=6&&l>=9&&lift>3&&lift<=4.5&&!F.dyed;let tech='';
+  const rootG=F.dyed?LG[0][1]*dens:full;
+  if(lift>4.5||(lift>3&&!hlOK)){tech='Açma + cila';
+    acmaZone(Z,F.dyed?'Kök: açma':'Açma',rootG,[`${lift} ton açılacak: boya en fazla ${b.hl?'4 (yüksek açıcı seriyle)':'3'} ton açar, gerisini açıcı yapar. Hedef: ${Math.min(10,l+1)}. seviye.`],' – boylarda; kökte gerekirse %9',F.dyed?'Sadece yeni çıkan dibe (1–2 cm) sür, eski boyaya taşırma.':'Önce boylara ve uçlara sür, kökü en son ekle (kök ısısı hızlı açar). Üstünü kapatma.');
+    cilaZone(Z,'Cila (açmadan sonra)',l,t,full*.6,['Açılan saç sarı-turuncu çıkar; istenen tonu cila verir, saçı yeniden açmaz.'],'Havluyla kurulanmış nemli saça, kökten uca hızlıca sür.');
+    if(F.gray>=2)W.push('Beyaz oranı yüksek: açma + cila beyazı kalıcı kapatmaz; kök beyazı ayrıca boya ister.');
+  }else if(hlOK){tech='Yüksek açıcı seri';const g=r5(full);
+    Z.push({name:'Tüm saç',how:'Kuru saça; önce boylar ve uçlar, sonra kök. Kalın kat sür.',wait:'45–50 dk.',items:[[`${b.hl} – ${TN[t].n.toLowerCase()} ton`,g,1]],dev:volTxt(12),ml:Math.round(g*b.hlR/5)*5,ratio:rt(b.hlR)+(b.hlEst?' (tahmini)':''),time:'45–50 dk',why:[`${F.root} → ${l}: ${lift} ton açma; normal boya 3 ton açar, yüksek açıcı seri 4–4,5 ton açar.`]});
+    if(F.gray>=1)W.push('Yüksek açıcı seriler beyaz kapatmaz. Beyaz varsa açma + cila daha doğru.');
+  }else{const need=lift<=0?(F.gray?6:3):lift<=2?6:9;tech=F.dyed?'Dip + boy':'Tek işlem boya';
+    colorZone(Z,F.dyed?'Kök (dip)':'Tüm saç',l,t,rootG,need,F.gray,[lift>0?`${lift} ton açılacak → ${volTxt(pickVol(need))}.`:lift<0?`${-lift} ton koyulaşma: açma yok, sadece renk bırakır.`:F.gray?'Aynı seviye; beyaz kapatma için %6 (20 vol).':'Aynı seviye: sadece ton değişir.',
+      !F.dyed&&lift>=2?'Boyasız saçta açarken önce boy ve uçlara sür, kökü son 15–20 dk ekle (kök ısısı daha hızlı açar).':''],'',F.dyed?'Sadece yeni çıkan dibe (1–2 cm) sür.':lift>=2?'Önce boylara ve uçlara sür; 15–20 dk sonra kalan karışımı köke sür.':'Kuru saça kökten uca sür.');}
+  if(F.dyed&&tech!=='Açma + cila'){const dl=l-F.len,g=Math.max(0,full-LG[0][1]*dens);
+    if(g>0){if(dl>.5){tech='Dip boya + boylarda açma';acmaZone(Z,'Boylar: açma',g,[`Boylar ${F.len}, hedef ${l}: boya boyayı açmaz. Önce boylar açılır, sonra cila.`],'','Sadece boyalı boylara sür, dibe değdirme.');cilaZone(Z,'Boylar: cila (açmadan sonra)',l,t,g*.6,['Açılan boylara hedef tonu cila verir; kökle eşitlenir.'],'Dip boyasının son 15–20 dakikasında açılan boylara sür.');const ia=Z.findIndex(z=>z.name==='Boylar: açma');if(ia>0){const[a]=Z.splice(ia,1);Z.unshift(a)}}
+      else if(dl<-.5){colorZone(Z,'Boylar',l,t,g,0,0,[`Boylar ${F.len}, hedef ${l}: koyulaştırma, düşük oksidanla renk bırakılır.`],'son 15–20 dk','Dip boyasının süresi bitmeden 15–20 dk önce boylara ve uçlara sür.');if(dl<=-3)W.push(`Boylar ${-dl} ton koyulaşacak: önce dolgu (pre-pigmentasyon) şart. ${l}. seviyenin bakır/dore tonu ile 10 dk dolgu yap, yoksa renk donuk/yeşilimsi çıkar.`)}
+      else colorZone(Z,'Boylar (tazeleme)',l,t,g*.7,0,0,['Boylar zaten hedef seviyede: sadece ton tazelenir, düşük oksidanla yıpratmadan.'],'son 10–15 dk','Dip boyasının son 10–15 dakikasında boylara sür.')}}
+  if(lift>=2&&tech!=='Açma + cila')W.push(isCool(t)?`Açılınca alttan ${under(l)} çıkar. ${k==='2'?'İrize bunu kırar.':l<=8?`Küllü yetmeyebilir: karışımın ¼'ünü ${l}.11 (çift küllü) veya mavi mix ile değiştir.`:`Sarıyı kırmak için karışıma bir parmak ${l}.2 (irize) ekle.`}`:`Açılınca çıkan ${under(l)} alt pigment ${TN[t].n.toLowerCase()} tonu destekler.`);
+  return{tech,Z,W,head:cname(l,t)}}
+function formulaOmbre(){
+  const b=BR[F.brand],dens=DN[F.dens][1],full=LG[Math.max(1,F.long)][1]*dens,W=[],Z=[],liftA=lv-F.root,baseL=F.dyed?F.len:F.root,liftB=lv2-baseL,g=full*.6;
+  if(liftA===0&&TN[tn].k==='0'&&F.gray<1)Z.push({name:'Kök',items:[],how:'Köke dokunma, doğal rengi kalır.',why:['Kök doğal rengiyle bırakılır.']});
+  else{if(liftA>3)W.push(`Kök için ${liftA} ton açma gerekiyor: ombrede kök genelde doğal ya da koyu tutulur; kök seviyesini düşürmeyi düşünün.`);
+    colorZone(Z,'Kök',lv,tn,LG[0][1]*dens,liftA<=0?(F.gray?6:3):liftA<=2?6:9,F.gray,[liftA>0?`${liftA} ton açılacak.`:liftA<0?`${-liftA} ton koyulaşma.`:'Kökte ton/beyaz kapatma.'],'','Kökün ilk 3–5 cm\'sine sür.')}
+  if(liftB>=1.5||(F.dyed&&liftB>.5)){acmaZone(Z,'Uçlar / ışıklar: açma',g,[`${baseL} → ${lv2}: ${liftB} ton açma. Kökten 3–5 cm aşağıdan başlayın, elle (balyaj) ya da krepe ile; uçlara doğru yoğunlaşsın.`],'','Kökten 3–5 cm aşağıdan başla; elle (balyaj) ya da krepe ile, uçlara doğru yoğun sür.');
+    cilaZone(Z,'Uçlar / ışıklar: cila',lv2,tn2,g*.6,[`Açılan kısım ${under(lv2)} kalır; ${code(lv2,tn2)} cila istenen tonu verir.`],'Açılan kısımlara, nemli saça sür.')}
+  else if(liftB>0)colorZone(Z,'Uçlar',lv2,tn2,g,6,0,[`${liftB} ton açma, boyayla yapılabilir.`],'','Kök boyası beklerken boylardan uçlara sür.');
+  else cilaZone(Z,'Uçlar: cila',lv2,tn2,g*.6,['Uçlarda açma gerekmiyor; ton cila ile verilir.'],'Nemli saçta uçlara sür.');
+  cilaZone(Z,'Geçiş (isteğe bağlı kök gölgesi)',lv,tn2,20*dens,['Kök ile ışıklar arasındaki çizgiyi yumuşatır.'],'Cilayla aynı anda, kökten 3–5 cm aşağıdaki geçiş çizgisine sür; 10–15 dk.');
+  if(isCool(tn2)&&lv2>=8)W.push(`Açılan uçlar ${under(lv2)} çıkar. Sarı güçlüyse cilaya bir parmak ${lv2}.2 (irize) ekleyin.`);
+  return{tech:'Ombre / sombre (açma + cila)',Z,W,head:`Kök ${code(lv,tn)} → uçlar ${code(lv2,tn2)}`}}
+function learnNotes(W){
+  const b=BR[F.brand],mine=VIS.filter(v=>v.brand===F.brand&&v.result).slice(0,10),cnt=k=>mine.filter(v=>v.result===k).length,n=mine.length;
+  if(n>=3){if(cnt('koyu')>=2&&cnt('koyu')>=cnt('tuttu')/2)W.push(`Bu salonda ${b.n} son ${n} işlemin ${cnt('koyu')}'inde koyu çıktı: hedefi yarım ton açık seçin veya bir üst oksidan.`);
+    if(cnt('acik')>=2)W.push(`${b.n} son ${n} işlemin ${cnt('acik')}'inde açık çıktı: yarım ton koyu seçin.`);
+    if(cnt('sari')>=2)W.push(`${b.n} ile ${cnt('sari')} kez sarı kaldı: küllü/irize payını ¼'ten ⅓'e çıkarın.`);
+    if(cnt('kizil')>=2)W.push(`${b.n} ile ${cnt('kizil')} kez kızıllaştı: karışıma küllü (x.1) ya da mat/kahve payı ekleyin.`);
+    if(cnt('donuk')>=2)W.push(`${b.n} ile ${cnt('donuk')} kez donuk çıktı: süreyi kısaltın, işlem sonu cila ile parlatın.`)}
+  const c=CUST.find(x=>x.id===S.cust);
+  if(c){const lastV=VIS.find(v=>v.cust===c.id);if(lastV)W.push({i:1,t:`Geçen sefer (${trd(lastV.date)}): ${lastV.code}, ${lastV.tech}${lastV.result?' → '+RES.find(r=>r[0]===lastV.result)?.[1]:''}.`});
+    W.push(c.allergy?{i:1,t:`Son alerji testi: ${trd(c.allergy)}.`}:'Bu müşteri için alerji testi kaydı yok: boyamadan 48 saat önce test yapın (kartından işaretleyin).')}
+  else W.push({i:1,t:'Yeni müşteride 48 saat önce alerji testi.'});
+}
+function stockNotes(Z,W){if(!STOCK.length)return;for(const z of Z)for(const it of z.items){if(!it[2])continue;const c=it[0].split(' ').pop(),s=STOCK.find(x=>x.brand===F.brand&&x.code===c);
+  if(!s)W.push(`Stokta ${BR[F.brand].n} ${c} kayıtlı değil.`);else if(s.n<=1)W.push(`Stok az: ${BR[F.brand].n} ${c} — ${String(s.n).replace('.',',')} tüp kaldı.`)}}
+function formula(){const r=S.om?formulaOmbre():formulaSingle(),b=BR[F.brand];
+  if(b.est)r.W.push({i:1,t:`${b.n} oranı (${rt(b.r)}) tahmini — Ayarlar › Marka ayarları'ndan kendi oranınızı girin.`});
+  learnNotes(r.W);stockNotes(r.Z,r.W);r.W.push({i:1,t:`Numara ${b.n} kartelasında yoksa en yakın tonu seçin.`});return r}
+function chips(id,arr,key,cb){$(id).innerHTML=arr.map((x,i)=>{const v=x&&x.v!==undefined?x.v:i;return`<button class="chip" data-v="${i}" aria-pressed="${F[key]===v}">${esc(x.t??x)}</button>`}).join('');
+  $(id).onclick=e=>{const bt=e.target.closest('[data-v]');if(!bt)return;const x=arr[+bt.dataset.v];F[key]=x&&x.v!==undefined?x.v:+bt.dataset.v;if(cb)cb();fUI()}}
+const LVC=Array.from({length:10},(_,i)=>({t:i+1,v:i+1}));
+function fUI(){chips('fBrand',Object.keys(BR).map(k=>({t:BR[k].n,v:k})),'brand',()=>{try{localStorage.setItem('rp_brand',F.brand)}catch(e){}});
+  chips('fRoot',LVC,'root');chips('fDyed',DY,'dyed');chips('fLen',LVC,'len');chips('fGray',GR,'gray');chips('fLong',LG.map(x=>x[0]),'long');chips('fDens',DN.map(x=>x[0]),'dens');$('lenBox').hidden=!F.dyed;fRun()}
+let fText='',fLast=null;
+const tubeTxt=(g,t)=>{const q=Math.round(g/t*4)/4;if(q<.25)return`${g} g`;const w=Math.floor(q),fr=['','¼','½','¾'][Math.round((q-w)*4)];return`${w?w:''}${fr} tüp (${g} g)`};
+function stepsOf(R){const b=BR[F.brand],out=[];
+  for(const z of R.Z){if(!z.items.length){out.push({h:z.name,s:[z.how||z.why[0]]});continue}
+    const mix=z.items.map(([c,g,isT])=>isT&&!/serisi|High|lifter/.test(c)?`${tubeTxt(g,b.tube)} ${c}`:z.cila?`${g} g ${c} cila`:`${g} g ${c}`).join(' + ');
+    const dev=z.dev?(z.cila?` + ${z.ml} ml cila aktivatörü`:` + ${z.ml} ml ${z.dev.split(' –')[0]} oksidan`):'';
+    const st=[`Karıştır: ${mix}${dev}.`,`Sür: ${z.how||'Kökten uca sür.'}`,`Bekle: ${z.wait||z.time}`];if(z.rinse)st.push(`Durula: ${z.rinse}`);out.push({h:z.name,s:st})}
+  out.push({h:'Bitiş',s:['Durula, boya sonrası şampuan ve bakım kremi; fön.']});return out}
+function fRun(){const R=formula(),{tech,Z,W,head}=R,b=BR[F.brand];fLast=R;
+  $('fOut').innerHTML=`<h3>${esc(head)}</h3><span class="tech">${esc(tech)}</span><div class="why">${esc(b.n)} · kök ${F.root}${F.dyed?` · boylar ${F.len}`:''} · beyaz ${esc(GR[F.gray])}</div>`+
+   Z.map(z=>`<div class="zone"><b>${esc(z.name)}</b>${z.items.map(([c,g,isT])=>`<div class="ln"><span>${esc(c)}</span><span>${g} g${isT&&!/serisi|High|lifter/.test(c)?' · '+tubes(g,b.tube):''}</span></div>`).join('')}
+    ${z.dev?`<div class="ln"><span>Oksidan ${esc(z.dev)}</span><span>${z.ml} ml</span></div><div class="ln"><span>Oran</span><span>${esc(z.ratio)}</span></div><div class="ln"><span>Süre</span><span>${esc(z.time)}</span></div>`:''}
+    ${z.why.map(w=>`<p class="why">${esc(w)}</p>`).join('')}</div>`).join('')+(()=>{let n=0;return`<div class="zone"><b>Yapılacaklar</b>`+stepsOf(R).map(g=>`<div class="why" style="margin-top:8px;font-weight:700;color:var(--ink)">${esc(g.h)}</div><ol start="${n+1}" style="margin:4px 0 0;padding-left:22px">${g.s.map(x=>{n++;return`<li style="font-size:15px;margin:3px 0">${esc(x)}</li>`}).join('')}</ol>`).join('')+`</div>`})()+`<ul class="warn">${W.map(w=>typeof w==='string'?`<li>${esc(w)}</li>`:`<li class="info">${esc(w.t)}</li>`).join('')}</ul>`;
+  fText=[`${head} — ${tech} (${b.n})`,`Kök ${F.root}${F.dyed?`, boylar ${F.len}`:''}, beyaz ${GR[F.gray]}, ${LG[F.long][0].toLowerCase()} saç`,...Z.flatMap(z=>[`[${z.name}]`,...z.items.map(([c,g])=>`  ${c}: ${g} g`),...(z.dev?[`  Oksidan ${z.dev}: ${z.ml} ml · oran ${z.ratio} · ${z.time}`]:z.why.map(w=>'  '+w))]),...(()=>{let n=0;return['','YAPILACAKLAR',...stepsOf(R).flatMap(g=>[`- ${g.h}`,...g.s.map(x=>`${++n}) ${x}`)])]})(),...W.map(w=>'! '+(w.t||w))].join('\n');
+  $('stockLbl').hidden=!STOCK.length}
+function fPrefill(){if(!F.pre&&!zoneLv&&src)measure();if(!F.pre&&zoneLv){const c=x=>Math.min(10,Math.max(1,Math.round(x)));F.root=c(zoneLv.root);F.len=c(zoneLv.len);F.pre=true}fUI()}
+$('fCopy').onclick=async()=>{try{await navigator.clipboard.writeText(fText);$('fMsg').textContent='Kopyalandı.'}catch(e){$('fMsg').textContent='Kopyalanamadı.'}};
+
+/* ---------- kaydet (müşteri kartı) ---------- */
+const snap=(c,max=900)=>new Promise(r=>{const s=Math.min(1,max/Math.max(c.width,c.height)),t=document.createElement('canvas');t.width=Math.round(c.width*s);t.height=Math.round(c.height*s);t.getContext('2d').drawImage(c,0,0,t.width,t.height);t.toBlob(b=>r(b),'image/jpeg',.82)});
+function baseCanvas(){const t=document.createElement('canvas');t.width=W;t.height=H;t.getContext('2d').putImageData(base,0,0);return t}
+async function saveVisit(){const R=fLast,keep=$('keepPh').checked;let before=null,after=null;
+  if(keep&&src){before=await snap(baseCanvas());const sp=$('split').value,m=mode;$('split').value=0;mode='renk';render();after=await snap(cv);$('split').value=sp;mode=m;render()}
+  const used=R.Z.flatMap(z=>z.items.filter(it=>it[2]).map(([c,g])=>({code:c.split(' ').pop(),g})));
+  const v={id:uid(),cust:S.cust,date:new Date().toISOString(),brand:F.brand,code:S.om?`${code(lv,tn)} → ${code(lv2,tn2)}`:code(lv,tn),tech:R.tech,text:fText,result:null,before,after,real:null,model:S.model,used};
+  await put('visit',v);
+  if(STOCK.length&&$('fStock').checked){for(const u of used){const s=STOCK.find(x=>x.brand===F.brand&&x.code===u.code);if(s)s.n=Math.max(0,Math.round((s.n-u.g/BR[F.brand].tube)*4)/4)}await kvSet('stock',STOCK)}
+  await reload();fRun();$('fMsg').textContent=`Kaydedildi: ${CUST.find(c=>c.id===S.cust)?.name||''} kartına işlendi. İşlemden sonra sonucu kartından işaretleyin.`}
+$('fSave').onclick=()=>{if(!S.cust){$('quick').hidden=false;$('qName').focus();return}saveVisit()};
+$('qCancel').onclick=()=>{$('quick').hidden=true};
+$('qOk').onclick=async()=>{const n=$('qName').value.trim();if(!n){$('qName').focus();return}const c={id:uid(),name:n,tel:$('qTel').value.trim(),note:'',allergy:'',created:new Date().toISOString()};await put('cust',c);await reload();S.cust=c.id;drawWho();$('quick').hidden=true;$('qName').value=$('qTel').value='';saveVisit()};
+
+/* =================== MÜŞTERİLER =================== */
+const RES=[['tuttu','Tuttu'],['koyu','Koyu çıktı'],['acik','Açık çıktı'],['sari','Sarı kaldı'],['kizil','Kızıllaştı'],['donuk','Donuk']];
+let urls=[];const ou=b=>{const u=URL.createObjectURL(b);urls.push(u);return u};const freeUrls=()=>{urls.forEach(u=>URL.revokeObjectURL(u));urls=[]};
+function showList(){$('mDetail').hidden=true;$('mList').hidden=false;$('pickNote').hidden=!pickMode;$('dbNote').textContent=DB.ok?'':'Bu görünümde kalıcı kayıt açılamadı: kayıtlar sayfa kapanınca silinir. Uygulamayı tarayıcıda açın.';drawList()}
+function drawList(){const q=$('mSearch').value.trim().toLocaleLowerCase('tr');const arr=CUST.filter(c=>!q||(c.name+' '+(c.tel||'')).toLocaleLowerCase('tr').includes(q)).sort((a,b)=>a.name.localeCompare(b.name,'tr'));
+  $('mItems').innerHTML=arr.length?arr.map(c=>{const v=VIS.find(x=>x.cust===c.id);return`<button class="item" data-id="${c.id}"><span class="grow"><b>${esc(c.name)}</b><small>${esc(c.tel||'')}${v?` · son: ${esc(v.code)} (${trd(v.date)})`:''}</small></span><span>›</span></button>`}).join(''):'<p class="note">Henüz müşteri yok.</p>'}
+$('mSearch').oninput=drawList;
+$('mItems').onclick=e=>{const b=e.target.closest('[data-id]');if(!b)return;if(pickMode){pickMode=false;S.cust=b.dataset.id;drawWho();go('prova');fRun();return}detail(b.dataset.id)};
+$('mNew').onclick=async()=>{const c={id:uid(),name:'Yeni müşteri',tel:'',note:'',allergy:'',created:new Date().toISOString()};await put('cust',c);await reload();detail(c.id,true)};
+function detail(id,edit){freeUrls();const c=CUST.find(x=>x.id===id);if(!c)return showList();$('mList').hidden=true;const d=$('mDetail');d.hidden=false;const vs=VIS.filter(v=>v.cust===id);
+  d.innerHTML=`<div class="row l"><button class="btn sm" id="dBack">‹ Liste</button><button class="btn sm pri" id="dStart" style="margin-left:auto">Bu müşteriyle prova</button></div>
+  <div class="card"><div class="lab" style="margin-top:0">Ad soyad</div><input type="text" id="dName" value="${esc(c.name)}"><div class="lab">Telefon</div><input type="tel" id="dTel" value="${esc(c.tel)}">
+  <div class="lab">Not (saç yapısı, hassasiyet…)</div><textarea id="dNote">${esc(c.note)}</textarea>
+  <div class="lab">Alerji testi</div><div class="row l"><input type="date" id="dAll" value="${esc(c.allergy)}" style="flex:1"><button class="btn sm" id="dAllT">Bugün yapıldı</button></div>
+  <div class="row l" style="margin-top:10px"><button class="btn pri" id="dSave">Kaydet</button><button class="btn" id="dDel">Müşteriyi sil</button></div></div>
+  <h2 style="margin-top:16px">Geçmiş (${vs.length})</h2>`+(vs.length?vs.map(v=>{const m=MODELS.find(x=>x.id===v.model);return`<div class="card visit" data-v="${v.id}"><b>${trd(v.date)} · ${esc(v.code)}</b><div class="why">${esc(BR[v.brand]?.n||v.brand)} · ${esc(v.tech)}${m?' · model: '+esc(m.title||''):''}</div>
+    <div class="ph">${v.before?`<figure><img src="${ou(v.before)}" alt="Önce">Önce</figure>`:''}${v.after?`<figure><img src="${ou(v.after)}" alt="Prova">Prova</figure>`:''}${v.real?`<figure><img src="${ou(v.real)}" alt="Sonuç">Sonuç</figure>`:''}${m?`<figure><img src="${ou(m.img)}" alt="Model">Model</figure>`:''}</div>
+    <div class="lab">Sonuç nasıl oldu?</div><div class="grp">${RES.map(([k,t])=>`<button class="chip" data-r="${k}" aria-pressed="${v.result===k}">${t}</button>`).join('')}</div>
+    <div class="row l" style="margin-top:8px"><label class="btn sm">Sonuç fotoğrafı ekle<input type="file" accept="image/*" data-real="${v.id}" hidden></label><button class="btn sm" data-copy="${v.id}">Formülü kopyala</button><button class="btn sm" data-del="${v.id}">Sil</button></div>
+    <details><summary>Formül</summary><pre class="ftxt">${esc(v.text)}</pre></details></div>`}).join(''):'<p class="note">Henüz işlem yok.</p>');
+  $('dBack').onclick=()=>{freeUrls();showList()};
+  $('dStart').onclick=()=>{S.cust=id;drawWho();go('prova');fRun()};
+  $('dAllT').onclick=()=>{$('dAll').value=new Date().toISOString().slice(0,10)};
+  $('dSave').onclick=async()=>{Object.assign(c,{name:$('dName').value.trim()||c.name,tel:$('dTel').value.trim(),note:$('dNote').value,allergy:$('dAll').value});await put('cust',c);await reload();drawWho();fRun();$('dSave').textContent='Kaydedildi';setTimeout(()=>{if($('dSave'))$('dSave').textContent='Kaydet'},1500)};
+  $('dDel').onclick=async()=>{if(!await ask(`${c.name} ve tüm geçmişi silinsin mi?`))return;for(const v of vs)await del('visit',v.id);await del('cust',id);if(S.cust===id)S.cust=null;await reload();drawWho();showList()};
+  d.onclick=async e=>{const r=e.target.closest('[data-r]'),vEl=e.target.closest('.visit');
+    if(r&&vEl){const v=VIS.find(x=>x.id===vEl.dataset.v);v.result=v.result===r.dataset.r?null:r.dataset.r;await put('visit',v);vEl.querySelectorAll('[data-r]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.r===v.result));await reload();return}
+    const cp=e.target.closest('[data-copy]');if(cp){const v=VIS.find(x=>x.id===cp.dataset.copy);try{await navigator.clipboard.writeText(v.text);cp.textContent='Kopyalandı'}catch(_){cp.textContent='Kopyalanamadı'}return}
+    const dl=e.target.closest('[data-del]');if(dl){if(!await ask('Bu işlem kaydı silinsin mi?'))return;await del('visit',dl.dataset.del);await reload();detail(id)}};
+  d.onchange=async e=>{const i=e.target;if(!i.dataset.real||!i.files[0])return;const v=VIS.find(x=>x.id===i.dataset.real),bm=await createImageBitmap(i.files[0],{imageOrientation:'from-image'}),t=document.createElement('canvas');t.width=bm.width;t.height=bm.height;t.getContext('2d').drawImage(bm,0,0);v.real=await snap(t);await put('visit',v);await reload();detail(id)};
+  if(edit)$('dName').select()}
+
+/* =================== KATALOG =================== */
+const KL=['Tümü','Kısa','Orta','Uzun','Renk'];let katF=0,vList=[];
+function drawKat(){freeUrls();$('katFilter').innerHTML=KL.map((t,i)=>`<button class="chip" data-k="${i}" aria-pressed="${i===katF}">${t}</button>`).join('');
+  vList=MODELS.filter(m=>!katF||m.tag===KL[katF]);$('katGrid').innerHTML=vList.length?vList.map((m,i)=>`<button data-i="${i}"><img src="${ou(m.img)}" alt="${esc(m.title)}">${esc(m.title||'')} <small>${esc(m.tag||'')}</small></button>`).join(''):'<p class="note">Henüz model yok. Beğendiğiniz kesim ve renk fotoğraflarını ekleyin.</p>'}
+$('katFilter').onclick=e=>{const b=e.target.closest('[data-k]');if(b){katF=+b.dataset.k;drawKat()}};
+$('katIn').onchange=async e=>{const fs=[...e.target.files];e.target.value='';for(const f of fs){const bm=await createImageBitmap(f,{imageOrientation:'from-image'}),t=document.createElement('canvas');t.width=bm.width;t.height=bm.height;t.getContext('2d').drawImage(bm,0,0);
+  await put('model',{id:uid(),title:f.name.replace(/\.[^.]+$/,'').slice(0,30),tag:KL[katF]||'Orta',img:await snap(t,1100)})}await reload();drawKat();if(fs.length)editModel(MODELS[MODELS.length-1]?.id)};
+let vIdx=0;
+$('katGrid').onclick=e=>{const b=e.target.closest('[data-i]');if(!b)return;vIdx=+b.dataset.i;$('vStrip').innerHTML=vList.map(m=>`<figure><img src="${ou(m.img)}" alt=""><figcaption>${esc(m.title||'')}</figcaption><div class="row" style="margin-top:6px"><button class="btn sm" data-ed="${m.id}">Düzenle</button></div></figure>`).join('');$('viewer').classList.add('on');requestAnimationFrame(()=>$('vStrip').children[vIdx]?.scrollIntoView({inline:'center'}))};
+const curV=()=>{const s=$('vStrip');return vList[Math.round(s.scrollLeft/Math.max(1,s.clientWidth))]};
+$('vClose').onclick=()=>$('viewer').classList.remove('on');
+$('vLike').onclick=()=>{const m=curV();if(!m)return;S.model=m.id;drawWho();$('viewer').classList.remove('on');go('prova')};
+$('vStrip').onclick=e=>{const b=e.target.closest('[data-ed]');if(b){$('viewer').classList.remove('on');editModel(b.dataset.ed)}};
+function editModel(id){const m=MODELS.find(x=>x.id===id);if(!m)return;const d=$('dlg').firstElementChild,old=d.innerHTML;
+  d.innerHTML=`<b>Model</b><div class="lab">Ad</div><input type="text" id="emT" value="${esc(m.title)}"><div class="lab">Grup</div><div class="grp" id="emG">${KL.slice(1).map(t=>`<button class="chip" data-g="${t}" aria-pressed="${m.tag===t}">${t}</button>`).join('')}</div><div class="row l" style="margin-top:12px"><button class="btn pri" id="emOk">Kaydet</button><button class="btn" id="emDel">Sil</button><button class="btn" id="emX">Kapat</button></div>`;
+  $('dlg').classList.add('on');const close=()=>{$('dlg').classList.remove('on');d.innerHTML=old};
+  $('emG').onclick=e=>{const b=e.target.closest('[data-g]');if(b){m.tag=b.dataset.g;$('emG').querySelectorAll('.chip').forEach(x=>x.setAttribute('aria-pressed',x===b))}};
+  $('emOk').onclick=async()=>{m.title=$('emT').value.trim();await put('model',m);await reload();close();drawKat()};
+  $('emDel').onclick=async()=>{await del('model',m.id);if(S.model===m.id)S.model=null;await reload();close();drawKat();drawWho()};$('emX').onclick=close}
+
+/* =================== AYARLAR =================== */
+function drawAyar(){drawPin();drawCal();drawStock();fSet()}
+function fSet(){$('fSet').innerHTML=`<div class="set"><b>Marka</b><b>Oran 1:</b><b>Tüp g/ml</b></div>`+Object.keys(BR).map(k=>`<div class="set"><span>${esc(BR[k].n)}${BR[k].est?' <small class="err">tahmini</small>':''}</span><input inputmode="decimal" data-k="${k}" data-f="r" value="${BR[k].r}" aria-label="${esc(BR[k].n)} oran"><input inputmode="numeric" data-k="${k}" data-f="tube" value="${BR[k].tube}" aria-label="${esc(BR[k].n)} tüp"></div>`).join('')}
+$('fSet').addEventListener('change',e=>{const i=e.target;if(!i.dataset.k)return;const v=parseFloat(i.value.replace(',','.'));if(!(v>0))return;BR[i.dataset.k][i.dataset.f]=v;if(i.dataset.f==='r')BR[i.dataset.k].est=false;
+  try{const o={};for(const k in BR)o[k]={r:BR[k].r,tube:BR[k].tube,est:BR[k].est};localStorage.setItem('rp_set',JSON.stringify(o))}catch(e){}fSet();fRun()});
+// kartela
+let calImg=null,calPt=null,calL=7,calT=0;const cc=$('calCv'),ccx=cc.getContext('2d',{willReadFrequently:true});
+$('calIn').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;const bm=await createImageBitmap(f,{imageOrientation:'from-image'}),s=Math.min(1,1200/Math.max(bm.width,bm.height));cc.width=Math.round(bm.width*s);cc.height=Math.round(bm.height*s);ccx.drawImage(bm,0,0,cc.width,cc.height);calImg=ccx.getImageData(0,0,cc.width,cc.height);cc.hidden=false;calPt=null;$('calForm').hidden=true};
+cc.addEventListener('pointerdown',e=>{if(!calImg)return;const[x,y]=pt(e,cc,cc.width,cc.height);const X=x|0,Y=y|0,o=[0,0,0];let L=0,A=0,B=0,n=0;
+  for(let j=-7;j<=7;j++)for(let i=-7;i<=7;i++){const xx=X+i,yy=Y+j;if(xx<0||yy<0||xx>=cc.width||yy>=cc.height)continue;const p=(yy*cc.width+xx)*4;toLab(calImg.data[p],calImg.data[p+1],calImg.data[p+2],o,0);L+=o[0];A+=o[1];B+=o[2];n++}
+  calPt={L:L/n,a:A/n,b:B/n};ccx.putImageData(calImg,0,0);ccx.strokeStyle='#fff';ccx.lineWidth=3;ccx.strokeRect(X-9,Y-9,18,18);ccx.strokeStyle='#b0305a';ccx.strokeRect(X-12,Y-12,24,24);$('calForm').hidden=false;drawCalForm()});
+function drawCalForm(){$('calL').innerHTML=LVC.map(x=>`<button class="chip" data-l="${x.v}" aria-pressed="${x.v===calL}">${x.t}</button>`).join('');$('calT').innerHTML=TN.map((t,i)=>`<button class="chip" data-t="${i}" aria-pressed="${i===calT}">.${t.k} ${t.n}</button>`).join('')}
+$('calL').onclick=e=>{const b=e.target.closest('[data-l]');if(b){calL=+b.dataset.l;drawCalForm()}};$('calT').onclick=e=>{const b=e.target.closest('[data-t]');if(b){calT=+b.dataset.t;drawCalForm()}};
+$('calAdd').onclick=async()=>{if(!calPt)return;CAL.push({id:uid(),l:calL,t:calT,...calPt});await kvSet('calib',CAL);calPt=null;$('calForm').hidden=true;drawCal();syncNow();render()};
+function drawCal(){$('calList').innerHTML=CAL.length?CAL.map(p=>{const[r,g,b]=toRgb(p.L,p.a,p.b);return`<button data-c="${p.id}" title="Sil"><i style="background:rgb(${r|0},${g|0},${b|0})"></i>${code(p.l,p.t)} ✕</button>`}).join('')+`<p class="note" style="width:100%">${CAL.length<3?'En az 3 nokta (farklı seviyeler) girince seviye ölçümü kartelaya göre ayarlanır.':'Kalibrasyon etkin: '+CAL.length+' nokta.'}</p>`:'<p class="note">Kalibrasyon yok (genel tablo kullanılıyor).</p>'}
+$('calList').onclick=async e=>{const b=e.target.closest('[data-c]');if(!b)return;CAL=CAL.filter(p=>p.id!==b.dataset.c);await kvSet('calib',CAL);drawCal();syncNow();render()};
+$('calClear').onclick=async()=>{if(!CAL.length||!await ask('Tüm kartela kalibrasyonu silinsin mi?'))return;CAL=[];await kvSet('calib',CAL);drawCal();syncNow();render()};
+// stok
+function drawStock(){$('stB').innerHTML=Object.keys(BR).map(k=>`<option value="${k}">${esc(BR[k].n)}</option>`).join('');
+  $('stList').innerHTML=STOCK.length?STOCK.slice().sort((a,b)=>(a.brand+a.code).localeCompare(b.brand+b.code,'tr',{numeric:true})).map(s=>`<div class="item"><span class="grow"><b>${esc(BR[s.brand]?.n||s.brand)} ${esc(s.code)}</b><small${s.n<=1?' class="err"':''}>${String(s.n).replace('.',',')} tüp${s.n<=1?' · azaldı':''}</small></span><button class="btn sm" data-s="${s.id}" data-d="-1">−</button><button class="btn sm" data-s="${s.id}" data-d="1">+</button><button class="btn sm" data-s="${s.id}" data-d="x">✕</button></div>`).join(''):'<p class="note">Stok listesi boş. Takip etmek istemiyorsanız boş bırakın.</p>'}
+$('stAdd').onclick=async()=>{const c=$('stC').value.trim().replace(',','.'),n=parseFloat($('stN').value.replace(',','.'))||1;if(!c)return;const ex=STOCK.find(s=>s.brand===$('stB').value&&s.code===c);if(ex)ex.n+=n;else STOCK.push({id:uid(),brand:$('stB').value,code:c,n});await kvSet('stock',STOCK);$('stC').value=$('stN').value='';drawStock();fRun()};
+$('stList').onclick=async e=>{const b=e.target.closest('[data-s]');if(!b)return;const i=STOCK.findIndex(s=>s.id===b.dataset.s);if(b.dataset.d==='x')STOCK.splice(i,1);else STOCK[i].n=Math.max(0,STOCK[i].n+ +b.dataset.d);await kvSet('stock',STOCK);drawStock();fRun()};
+// yedek
+const b64=b=>new Promise(r=>{const f=new FileReader();f.onload=()=>r(f.result);f.readAsDataURL(b)});
+const unb64=async u=>u?await(await fetch(u)).blob():null;
+let dl=null;
+$('bkSave').onclick=async()=>{const m=$('bkMsg');m.textContent='Hazırlanıyor…';try{
+  const vis=await Promise.all(VIS.map(async v=>({...v,before:v.before&&await b64(v.before),after:v.after&&await b64(v.after),real:v.real&&await b64(v.real)}))),mod=await Promise.all(MODELS.map(async x=>({...x,img:await b64(x.img)})));
+  const data=JSON.stringify({app:'renk-prova',v:1,date:new Date().toISOString(),cust:CUST,visit:vis,model:mod,calib:CAL,stock:STOCK,brands:JSON.parse(localStorage.getItem('rp_set')||'{}')});
+  const fn=`renk-prova-yedek-${new Date().toISOString().slice(0,10)}.json`;
+  if(!window.claude){const u=URL.createObjectURL(new Blob([data],{type:'application/json'})),a=document.createElement('a');a.href=u;a.download=fn;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),5000);m.textContent='Yedek İndirilenler klasörüne kaydedildi.';return}
+  if(!dl)dl=await window.claude.use('downloads');if(!dl){m.textContent='Bu görünümde dosya kaydedilemiyor. Uygulamayı tarayıcıda açıp tekrar deneyin.';return}
+  await dl.save({filename:fn,data});m.textContent='Yedek kaydedildi (İndirilenler).'}
+  catch(e){m.textContent=e&&e.code==='declined'?'Yedek iptal edildi.':e&&e.code==='host_unavailable'?'Claude uygulaması dosya kaydedemiyor: sayfayı tarayıcıda açıp yedek alın.':'Yedek alınamadı.'}};
+$('bkIn').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;const m=$('bkMsg');try{const j=JSON.parse(await f.text());if(j.app!=='renk-prova')throw 0;
+  if(!await ask(`Yedek (${trd(j.date)}): ${j.cust.length} müşteri, ${j.visit.length} işlem, ${j.model.length} model. Mevcut kayıtlarla birleştirilsin mi? Aynı kayıtların üzerine yazılır.`))return;
+  for(const c of j.cust)await put('cust',c);for(const v of j.visit)await put('visit',{...v,before:await unb64(v.before),after:await unb64(v.after),real:await unb64(v.real)});for(const x of j.model)await put('model',{...x,img:await unb64(x.img)});
+  if(j.calib)await kvSet('calib',j.calib);if(j.stock)await kvSet('stock',j.stock);if(j.brands)try{localStorage.setItem('rp_set',JSON.stringify(j.brands));for(const k in j.brands)if(BR[k])Object.assign(BR[k],j.brands[k])}catch(_){}
+  await reload();drawAyar();m.textContent='Yedek yüklendi.'}catch(err){m.textContent='Bu dosya Renk Prova yedeği değil ya da bozuk.'}};
+
+/* =================== PIN KİLİDİ =================== */
+const PK='rp_pin';const getPin=()=>{try{return JSON.parse(localStorage.getItem(PK)||'null')}catch(e){return null}};
+async function hpin(p,s){const d=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(s+':'+p));return[...new Uint8Array(d)].map(x=>x.toString(16).padStart(2,'0')).join('')}
+let entry='',lockMode='open',firstPin='';
+$('pad').innerHTML=[1,2,3,4,5,6,7,8,9,'',0,'⌫'].map(k=>k===''?'<span></span>':`<button data-k="${k}">${k}</button>`).join('');
+function showLock(m){lockMode=m;entry='';firstPin='';$('lockE').textContent='';$('lockT').textContent=m==='open'?'PIN girin':m==='set1'?'Yeni PIN (4 hane)':m==='off'||m==='chg'?'Mevcut PIN':'Yeni PIN tekrar';$('forgot').hidden=m!=='open';$('lockX').hidden=m==='open';dots();$('lock').classList.add('on')}
+const dots=()=>$('dots').querySelectorAll('i').forEach((d,i)=>d.classList.toggle('f',i<entry.length));
+$('pad').onclick=async e=>{const b=e.target.closest('[data-k]');if(!b)return;const k=b.dataset.k;if(k==='⌫'){entry=entry.slice(0,-1);dots();return}if(entry.length>=4)return;entry+=k;dots();if(entry.length<4)return;
+  if(lockMode==='set1'){firstPin=entry;entry='';lockMode='set2';$('lockT').textContent='Yeni PIN tekrar';dots();return}
+  const P=getPin();await new Promise(r=>setTimeout(r,120));
+  if(lockMode==='open'||lockMode==='off'||lockMode==='chg'){if(P&&await hpin(entry,P.s)===P.h){if(lockMode==='chg'){lockMode='set1';entry='';$('lockT').textContent='Yeni PIN (4 hane)';dots();return}if(lockMode==='off'){localStorage.removeItem(PK);drawPin()}$('lock').classList.remove('on')}else{$('lockE').textContent='Yanlış PIN';entry='';dots()}}
+  else if(lockMode==='set1'){firstPin=entry;entry='';lockMode='set2';$('lockT').textContent='Yeni PIN tekrar';dots()}
+  else if(lockMode==='set2'){if(entry===firstPin){const s=uid();localStorage.setItem(PK,JSON.stringify({s,h:await hpin(entry,s)}));$('lock').classList.remove('on');drawPin()}else{$('lockE').textContent='Eşleşmedi, baştan girin';lockMode='set1';entry='';firstPin='';$('lockT').textContent='Yeni PIN (4 hane)';dots()}}};
+$('forgot').onclick=async()=>{if(!await ask('PIN unutulduysa tek yol tüm kayıtları silmek. Müşteriler, işlemler, katalog silinsin ve PIN kaldırılsın mı?'))return;for(const s of['cust','visit','model'])for(const x of await all(s))await del(s,x.id);localStorage.removeItem(PK);await reload();$('lock').classList.remove('on');drawPin();drawWho()};
+function drawPin(){const on=!!getPin();$('pinState').textContent=on?'PIN açık.':'PIN kapalı.';$('pinOff').hidden=!on;$('lockNow').hidden=!on}
+$('pinSet').onclick=()=>showLock(getPin()?'chg':'set1');$('lockX').onclick=()=>$('lock').classList.remove('on');$('pinOff').onclick=()=>showLock('off');$('lockNow').onclick=()=>showLock('open');
+let hidAt=0;document.addEventListener('visibilitychange',()=>{if(document.hidden)hidAt=Date.now();else if(getPin()&&Date.now()-hidAt>120000&&hidAt)showLock('open')});
+
+/* ---------- başlat ---------- */
+syncNow();fUI();
+(async()=>{if(getPin())showLock('open');drawPin();await dbOpen();try{await reload()}catch(e){}drawWho();syncNow();fRun();
+  try{const k=localStorage.getItem('rp_keep');if(k!==null)$('keepPh').checked=k==='1'}catch(e){}})();
+if('serviceWorker'in navigator&&!window.claude&&/^(https:|http:\/\/localhost)/.test(location.href))navigator.serviceWorker.register('sw.js').catch(()=>{});
+$('keepPh').onchange=()=>{try{localStorage.setItem('rp_keep',$('keepPh').checked?'1':'0')}catch(e){}};
+}
+</script>
+</body>
+</html>
