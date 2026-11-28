@@ -96,7 +96,7 @@ pre.ftxt{white-space:pre-wrap;font:13px/1.45 Figtree,system-ui,sans-serif;backgr
 </head>
 <body>
 <header>
-  <div><h1>Renk Prova</h1><p class="priv">Fotoğraflar ve kayıtlar bu telefonda kalır, hiçbir yere yüklenmez.</p></div>
+  <div><h1>Renk Prova</h1><p class="priv">Fotoğraflar telefonda kalır.</p></div>
   <div class="row" style="flex:none"><button class="btn sm pri" id="install" hidden>Uygulamayı yükle</button><button class="btn sm" id="lockNow" hidden>Kilitle</button></div>
 </header>
 <nav class="main" id="nav">
@@ -134,6 +134,7 @@ pre.ftxt{white-space:pre-wrap;font:13px/1.45 Figtree,system-ui,sans-serif;backgr
     <section class="pane on" id="p-renk">
       <div class="row l"><button class="chip" id="mSingle" aria-pressed="true">Tek renk</button><button class="chip" id="mOmbre" aria-pressed="false">Ombre / sombre</button>
         <label class="btn sm" style="margin-left:auto">Örnek fotoğraftan al<input id="refIn" type="file" accept="image/*" hidden></label></div>
+      <div class="card" id="detBox" hidden></div>
       <div class="card" id="refBox" hidden></div>
       <div class="lab" id="labA">Seviye</div>
       <div class="strip" id="levels"></div>
@@ -308,7 +309,7 @@ const cname=(l,t)=>`${code(l,t)} ${TN[t].n} ${LV[l].n.toLowerCase()}`;
 function nearest(L,a,b){const l=Math.max(1,Math.min(10,Math.round(toLevel(L))));let bt=0,bd=1e9;TN.forEach((T,t)=>{if(T.k==='7'&&l>=8)return;const q=target(l,t),d=(q[1]-a)**2+(q[2]-b)**2;if(d<bd){bd=d;bt=t}});return{l,t:bt,lf:toLevel(L)}}
 
 /* ---------- durum ---------- */
-const S={cust:null,model:null,om:false,start:30};
+const S={cust:null,model:null,om:false,start:30,applied:false,keepTarget:false};
 let REF=null,lastRows=null,lv=7,tn=2,lv2=9,tn2=3,W=0,H=0,src=null,base=null,Lab=null,ai=null,mean=[40,5,10],box=[0,1],seg=null,mode='renk',brushMode=1,undo=[],wbOn=false;
 const cv=$('cv'),cx=cv.getContext('2d',{willReadFrequently:true});
 const mk=document.createElement('canvas'),mx=mk.getContext('2d',{willReadFrequently:true});
@@ -331,7 +332,7 @@ const drawA=strips('levels','tones',()=>lv,()=>tn,(l,t)=>{lv=l;tn=t});
 const drawB=strips('levels2','tones2',()=>lv2,()=>tn2,(l,t)=>{lv2=l;tn2=t});
 function syncNow(){drawA();drawB();$('ombreBox').hidden=!S.om;$('labA').textContent=S.om?'Kök: seviye':'Seviye';$('mSingle').setAttribute('aria-pressed',!S.om);$('mOmbre').setAttribute('aria-pressed',S.om);
   $('nowSw').style.background=S.om?`linear-gradient(${hex(lv,tn)},${hex(lv2,tn2)})`:hex(lv,tn);$('nowCode').textContent=S.om?`${code(lv,tn)} → ${code(lv2,tn2)}`:code(lv,tn);$('nowName').textContent=S.om?'Ombre / sombre':`${TN[tn].n} ${LV[lv].n.toLowerCase()}`}
-function changed(){syncNow();render();fRun()}
+function changed(){S.applied=true;$('detBox').hidden=true;syncNow();render();fRun()}
 $('mSingle').onclick=()=>{S.om=false;changed()};$('mOmbre').onclick=()=>{S.om=true;changed()};
 $('start').oninput=()=>{S.start=+$('start').value;later()};
 document.querySelector('.tabs').onclick=e=>{const b=e.target.closest('[data-t]');if(!b)return;mode=b.dataset.t;document.querySelectorAll('.tabs button').forEach(x=>x.setAttribute('aria-selected',x===b));document.querySelectorAll('.pane').forEach(p=>p.classList.toggle('on',p.id==='p-'+mode));document.body.classList.toggle('stick',mode==='renk'&&!!src);fit();if(mode==='olcum')measure();if(mode==='formul')fPrefill();render()};
@@ -379,7 +380,7 @@ async function loadCanvas(bmp){$('busy').textContent='Fotoğraf açılıyor…';
     $('busy').textContent='Saç bulunuyor…';ai=null;undo=[];
     try{ai=await hairMask(cv,W,H);setMask(ai);$('segNote').textContent='Pembe alan saç olarak seçildi. Eksik yeri parmakla ekleyin, taşan yeri silin.'}
     catch(err){console.log(err);mx.clearRect(0,0,W,H);$('segNote').innerHTML='<span class="err">Otomatik saç bulma bu cihazda açılamadı.</span> Saçı parmağınızla boyayarak seçin.';showTab('secim')}
-    stats();render();fRun();
+    stats();S.applied=S.keepTarget;S.keepTarget=false;detect();if(S.applied){$('detBox').hidden=true;F.pre=false;fPrefill()}render();fRun();
   }catch(err){console.log(err);$('busy').innerHTML=`<div><b>Fotoğraf açılamadı.</b><div class="why">${esc(err.info||'')}<br>${esc(err.message||'')}</div><div class="why">Bu ekranın görüntüsünü gönderin. Dokununca kapanır.</div></div>`;$('busy').onclick=()=>{$('busy').classList.remove('on');$('busy').onclick=null};return}
   $('busy').classList.remove('on');
 }
@@ -394,7 +395,7 @@ for(const id of['cam','gal','dosya'])$(id).onchange=e=>{const f=e.target.files[0
 /* ---------- boyama (tek renk ve ombre) ---------- */
 const conF=Lt=>{const rt=Lt/Math.max(mean[0],8);return rt>=1?Math.min(1.8,Math.sqrt(rt)):Math.max(.3,rt**2.5)};
 function render(){
-  if(!src)return;if(!outBuf||outBuf.width!==W||outBuf.height!==H)outBuf=cx.createImageData(W,H);const out=outBuf,o=out.data,a=alpha();o.set(src);const k=$('str').value/100,sp=$('split').value/100*W,show=mode==='secim';
+  if(!src)return;if(!S.applied&&mode!=='secim'){cx.putImageData(new ImageData(new Uint8ClampedArray(src),W,H),0,0);return}if(!outBuf||outBuf.width!==W||outBuf.height!==H)outBuf=cx.createImageData(W,H);const out=outBuf,o=out.data,a=alpha();o.set(src);const k=$('str').value/100,sp=$('split').value/100*W,show=mode==='secim';
   const A=target(lv,tn),B=S.om?target(lv2,tn2):A,cA=conF(A[0]),cB=conF(B[0]),ys=box[0]+(box[1]-box[0])*S.start/100,bh=Math.max(10,(box[1]-box[0])*.35);
   const yA=show?0:Math.max(0,box[0]-4),yB=show?H:Math.min(H,box[1]+5);
   for(let y=yA,i=yA*W;y<yB;y++){const fy=S.om?Math.min(1,Math.max(0,(y-ys)/bh)):0;for(let x=0;x<W;x++,i++){
@@ -435,12 +436,28 @@ function clusters(Lv,Av,Bv){const v=Lv.map((L,i)=>i).sort((x,y)=>Lv[x]-Lv[y]),n=
   const r=[0,1,2].map(k=>{let a=0,b=0,cnt=0;for(let q=0;q<Lv.length;q++)if(lab[q]===k){a+=Av[q];b+=Bv[q];cnt++}return{L:c[k],a:cnt?a/cnt:0,b:cnt?b/cnt:0,p:cnt/Lv.length}});
   return r.filter(x=>x.p>.06).sort((x,y)=>x.L-y.L)}
 let zoneLv=null;const med=v=>{if(!v.length)return null;v.sort((x,y)=>x-y);return v[v.length>>1]};
-function measure(){if(!src)return;const a=mx.getImageData(0,0,W,H).data,L=[],A=[],B=[],top=[],low=[],y0=box[0],bh=Math.max(1,box[1]-box[0]);for(let i=0;i<W*H;i+=2)if(a[i*4+3]>150){L.push(Lab[i*3]);A.push(Lab[i*3+1]);B.push(Lab[i*3+2]);const f=((i/W|0)-y0)/bh;if(f<.2)top.push(Lab[i*3]);else if(f>.4)low.push(Lab[i*3])}
-  const rL=med(top),lL=med(low);zoneLv=rL!=null&&lL!=null?{root:toLevel(rL),len:toLevel(lL)}:null;
+function measure(){if(!src)return;const a=mx.getImageData(0,0,W,H).data,L=[],A=[],B=[],top=[],low=[],tA=[],tB=[],lA=[],lB=[],y0=box[0],bh=Math.max(1,box[1]-box[0]);for(let i=0;i<W*H;i+=2)if(a[i*4+3]>150){L.push(Lab[i*3]);A.push(Lab[i*3+1]);B.push(Lab[i*3+2]);const f=((i/W|0)-y0)/bh;if(f<.2){top.push(Lab[i*3]);tA.push(Lab[i*3+1]);tB.push(Lab[i*3+2])}else if(f>.4){low.push(Lab[i*3]);lA.push(Lab[i*3+1]);lB.push(Lab[i*3+2])}}
+  const rL=med(top),lL=med(low);zoneLv=rL!=null&&lL!=null?{root:toLevel(rL),len:toLevel(lL),top:[rL,med(tA),med(tB)],bot:[lL,med(lA),med(lB)]}:null;
   if(L.length<200){$('readOut').textContent='Saç seçimi çok küçük. "Saç alanı" sekmesinden düzeltin.';return}
   const rows=clusters(L,A,B).map(r=>({...r,l:toLevel(r.L),n:nearest(r.L,r.a,r.b)})),spread=rows[rows.length-1].l-rows[0].l;lastRows=rows;
   $('readOut').innerHTML=`<b>Saçta okunan tonlar</b>`+rows.map(r=>`<div class="bar"><span>≈ ${r.l.toFixed(1)}</span><i style="width:${Math.round(r.p*50)}%;background:${hex(r.n.l,r.n.t)}"></i><span>%${Math.round(r.p*100)} · ${code(r.n.l,r.n.t)}</span></div>`).join('')+
   (zoneLv?`<div class="why" style="margin-top:6px">Kök (üst kısım) ≈ ${zoneLv.root.toFixed(1)} · boylar ≈ ${zoneLv.len.toFixed(1)}</div>`:'')+`<p class="note" style="margin-top:6px">${spread<1.5?'Tek tonlu saç. Ortalama seviye ≈ '+toLevel(mean[0]).toFixed(1)+'.':'Çok tonlu saç (fark '+spread.toFixed(1)+' ton): balyaj/sombre gibi.'}${CAL.length>=3?' Kartela kalibrasyonu kullanılıyor.':''}</p>`}
+
+
+/* ---------- yüklenen fotoğraftaki saç rengini oku ---------- */
+let DET=null;
+function detect(){measure();if(!lastRows||!lastRows.length||!zoneLv){$('detBox').hidden=true;return}
+  const rows=lastRows,big=rows.reduce((x,y)=>y.p>x.p?y:x).n,hi=rows[rows.length-1].n,rootN=nearest(...zoneLv.top),botN=nearest(...zoneLv.bot),
+    multi=zoneLv.len-zoneLv.root>=1.2||hi.lf-rows[0].n.lf>=1.5,tip=hi.lf>botN.lf?hi:botN;
+  DET={multi,single:big,root:rootN,tip};
+  const sw=(n)=>`<i style="display:inline-block;width:16px;height:16px;border-radius:4px;vertical-align:-3px;background:${hex(n.l,n.t)}"></i>`;
+  $('detBox').innerHTML=`<b>Fotoğraftaki saç</b><div class="why" style="color:var(--ink);font-size:15px;margin-top:4px">${multi?`Kök ${sw(rootN)} ${esc(code(rootN.l,rootN.t))} → uçlar ${sw(tip)} ${esc(code(tip.l,tip.t))} <small>(ombre/sombre)</small>`:`${sw(big)} ${esc(cname(big.l,big.t))}`}</div>
+   <div class="row l" style="margin-top:8px"><button class="btn sm" id="detCust">Müşterinin saçı, renk deneyeceğim</button><button class="btn sm pri" id="detRef">Örnek fotoğraf: bu rengi hedef al</button></div><p class="note">Tahminidir; ışık ve filtre rengi kaydırır.</p>`;
+  $('detBox').hidden=false;
+  $('detCust').onclick=()=>{$('detBox').hidden=true;F.pre=false;fPrefill()};
+  $('detRef').onclick=()=>{if(DET.multi){S.om=true;lv=DET.root.l;tn=DET.root.t;lv2=DET.tip.l;tn2=DET.tip.t}else{S.om=false;lv=DET.single.l;tn=DET.single.t}
+    const keep={om:S.om,lv,tn,lv2,tn2,cust:S.cust};clearProva();Object.assign(S,{om:keep.om,cust:keep.cust,keepTarget:true});lv=keep.lv;tn=keep.tn;lv2=keep.lv2;tn2=keep.tn2;drawWho();syncNow();fRun();
+    toast(`Hedef: ${S.om?code(lv,tn)+' → '+code(lv2,tn2):cname(lv,tn)}. Şimdi müşterinin saçını çekin; renk ona uygulanır.`);scrollTo(0,0)}}
 
 /* ---------- örnek fotoğraftan hedef renk ---------- */
 $('refIn').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;const box2=$('refBox');box2.hidden=false;box2.textContent='Örnek fotoğraf okunuyor…';
@@ -463,7 +480,7 @@ const liked=[];
 $('like').onclick=()=>{const x={om:S.om,l:lv,t:tn,l2:lv2,t2:tn2};if(liked.some(y=>JSON.stringify(y)===JSON.stringify(x)))return;liked.push(x);$('likeBox').hidden=false;
   $('likes').innerHTML=liked.map((x,i)=>`<button data-i="${i}"><i style="background:${x.om?`linear-gradient(${hex(x.l,x.t)},${hex(x.l2,x.t2)})`:hex(x.l,x.t)}"></i>${x.om?code(x.l,x.t)+' → '+code(x.l2,x.t2):code(x.l,x.t)+' '+TN[x.t].n}</button>`).join('')};
 $('likes').onclick=e=>{const b=e.target.closest('[data-i]');if(!b)return;const x=liked[+b.dataset.i];S.om=x.om;lv=x.l;tn=x.t;lv2=x.l2;tn2=x.t2;changed()};
-function clearProva(){document.body.classList.remove('stick');$('crBtn').hidden=true;orig0=null;src=base=Lab=ai=null;W=H=0;liked.length=0;$('likes').innerHTML='';$('likeBox').hidden=true;cv.hidden=true;$('empty').hidden=false;$('work').hidden=true;$('yeni').hidden=true;$('cam').value=$('gal').value=$('dosya').value='';$('readOut').textContent='Ölçüm için fotoğraf yükleyin.';$('refBox').hidden=true;S.cust=null;S.model=null;S.om=false;lastRows=null;F.pre=false;$('fMsg').textContent='';drawWho();syncNow()}
+function clearProva(){document.body.classList.remove('stick');$('crBtn').hidden=true;orig0=null;src=base=Lab=ai=null;W=H=0;liked.length=0;$('likes').innerHTML='';$('likeBox').hidden=true;cv.hidden=true;$('empty').hidden=false;$('work').hidden=true;$('yeni').hidden=true;$('cam').value=$('gal').value=$('dosya').value='';$('readOut').textContent='Ölçüm için fotoğraf yükleyin.';$('refBox').hidden=true;S.cust=null;S.model=null;S.om=false;lastRows=null;zoneLv=null;F.pre=false;S.applied=false;DET=null;$('detBox').hidden=true;$('fMsg').textContent='';drawWho();syncNow()}
 $('yeni').onclick=clearProva;
 
 /* =================== FORMÜL MOTORU =================== */
@@ -703,7 +720,7 @@ async function shareVisit(v,c){try{const blob=await shareImage(v),file=new File(
 // aynısını yap
 function repeatVisit(v){const st=v.state;if(st){Object.assign(F,st.F||{},{pre:true});lv=st.lv??lv;tn=st.tn??tn;lv2=st.lv2??lv2;tn2=st.tn2??tn2;S.om=!!st.om}
   else{const m=String(v.code).match(/(\d+)\.(\d+)(?:\s*→\s*(\d+)\.(\d+))?/);if(m){lv=+m[1];tn=Math.max(0,TN.findIndex(t=>t.k===m[2]));if(m[3]){S.om=true;lv2=+m[3];tn2=Math.max(0,TN.findIndex(t=>t.k===m[4]))}else S.om=false}if(BR[v.brand])F.brand=v.brand;F.pre=true}
-  if(BR[v.brand])F.brand=v.brand;S.cust=v.cust;drawWho();go('prova');$('work').hidden=false;syncNow();fUI();showTab('formul');$('fPrice').value=v.price||'';toast('Geçen seferki formül yüklendi. Fotoğraf çekmeden de kaydedebilirsiniz.')}
+  if(BR[v.brand])F.brand=v.brand;S.cust=v.cust;S.keepTarget=true;if(src){S.applied=true;render()}drawWho();go('prova');$('work').hidden=false;syncNow();fUI();showTab('formul');$('fPrice').value=v.price||'';toast('Geçen seferki formül yüklendi. Fotoğraf çekmeden de kaydedebilirsiniz.')}
 // kırp / döndür
 const crCv=$('crCv'),crx=crCv.getContext('2d');let crDrag=null;
 function rotC(){if(!orig0)return null;const r=rot%360,c=document.createElement('canvas'),w=orig0.width,h=orig0.height;c.width=r%180?h:w;c.height=r%180?w:h;const g=c.getContext('2d');g.translate(c.width/2,c.height/2);g.rotate(r*Math.PI/180);g.drawImage(orig0,-w/2,-h/2);return c}
@@ -803,9 +820,10 @@ syncNow();fUI();drawSvc();
 if('serviceWorker'in navigator&&!window.claude&&/^(https:|http:\/\/localhost)/.test(location.href)){navigator.serviceWorker.register('sw.js').catch(()=>{});
   // büyük dosyaları arka planda bir kez indir (internetsiz kullanım için saklanır)
   navigator.serviceWorker.ready.then(r=>setTimeout(()=>{const w=r.active;if(w)w.postMessage({t:'warm'})},2500)).catch(()=>{})}
-let instEv=null;addEventListener('beforeinstallprompt',e=>{e.preventDefault();instEv=e;$('install').hidden=false});
-addEventListener('appinstalled',()=>{$('install').hidden=true;instEv=null});
-$('install').onclick=async()=>{if(!instEv)return;instEv.prompt();try{await instEv.userChoice}catch(_){}instEv=null;$('install').hidden=true};
+const standalone=()=>matchMedia('(display-mode: standalone)').matches||matchMedia('(display-mode: minimal-ui)').matches||navigator.standalone===true;
+let instEv=null;addEventListener('beforeinstallprompt',e=>{e.preventDefault();instEv=e;let done=false;try{done=localStorage.getItem('rp_inst')==='1'}catch(_){}if(!standalone()&&!done)$('install').hidden=false});
+addEventListener('appinstalled',()=>{$('install').hidden=true;instEv=null;try{localStorage.setItem('rp_inst','1')}catch(_){}});
+$('install').onclick=async()=>{if(!instEv)return;instEv.prompt();try{const c=await instEv.userChoice;if(c&&c.outcome==='accepted')localStorage.setItem('rp_inst','1')}catch(_){}instEv=null;$('install').hidden=true};
 $('keepPh').onchange=()=>{try{localStorage.setItem('rp_keep',$('keepPh').checked?'1':'0')}catch(e){}};
 }
 </script>
