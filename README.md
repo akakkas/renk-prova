@@ -1,4 +1,6 @@
-# Renk Prova
+# Mona Renk Prova
+
+Mona Bayan Kuaförü için.
 
 Kuaför için telefonda çalışan saç rengi provası, boya formülü ve müşteri defteri.
 

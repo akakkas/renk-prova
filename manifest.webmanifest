@@ -1,13 +1,13 @@
 {
-  "name": "Renk Prova",
-  "short_name": "Renk Prova",
+  "name": "Mona Renk Prova",
+  "short_name": "Mona",
   "description": "Kuaför için saç rengi provası, boya formülü ve müşteri defteri. Fotoğraflar telefonda kalır.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
   "orientation": "portrait",
-  "background_color": "#fbf7f5",
-  "theme_color": "#b0305a",
+  "background_color": "#1c130e",
+  "theme_color": "#2b1d16",
   "lang": "tr",
   "icons": [
     {"src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any maskable"},
