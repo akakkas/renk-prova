@@ -19,6 +19,7 @@
 :root{color-scheme:light dark;--bg:light-dark(#fbf7f5,#151011);--card:light-dark(#ffffff,#211a1b);--ink:light-dark(#241618,#f3e9e7);--mut:light-dark(#7b6a6c,#ab9a9b);--line:light-dark(#eadfdc,#3a2e30);--acc:#b0305a;--acc2:light-dark(#f6dfe6,#4a2030)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Figtree,system-ui,sans-serif;overflow-x:clip}
 header{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px max(4vw,14px) 6px}
 h1{font-size:22px;line-height:1.1;margin:0}h2{font-size:20px;margin:6px 0 4px}h3{margin:0 0 2px;font-size:18px}
@@ -128,7 +129,7 @@ pre.ftxt{white-space:pre-wrap;font:13px/1.45 Figtree,system-ui,sans-serif;backgr
 </div>
 <header>
   <div><h1>Mona <span style="font-weight:400;font-size:15px;color:var(--mut)">Renk Prova</span></h1><p class="priv">Fotoğraflar telefonda kalır.</p></div>
-  <div class="row" style="flex:none"><button class="btn sm pri" id="install" hidden>Uygulamayı yükle</button><button class="btn sm" id="lockNow" hidden>Kilitle</button></div>
+  <button class="btn sm" id="lockNow" hidden>Kilitle</button>
 </header>
 <nav class="main" id="nav">
   <button data-v="prova" aria-current="true">Prova</button>
@@ -258,6 +259,8 @@ pre.ftxt{white-space:pre-wrap;font:13px/1.45 Figtree,system-ui,sans-serif;backgr
 
 <!-- ============ AYARLAR ============ -->
 <section class="view" id="v-ayar"><div class="wrap">
+  <div class="card" id="instCard" hidden><h3>Uygulamayı telefona kur</h3><p class="note">Ana ekrana simge olarak eklenir, internetsiz de açılır.</p><div class="row l" style="margin-top:8px"><button class="btn pri" id="install">Kur</button></div></div>
+
   <div class="card"><h3>PIN kilidi</h3><p class="note" id="pinState"></p><div class="row l" style="margin-top:8px"><button class="btn" id="pinSet">PIN belirle / değiştir</button><button class="btn" id="pinOff">PIN'i kaldır</button></div>
     <p class="note">Uygulama açılırken ve 2 dakikadan uzun arka planda kalınca kilitlenir.</p></div>
 
@@ -863,10 +866,10 @@ syncNow();fUI();drawSvc();
 if('serviceWorker'in navigator&&!window.claude&&/^(https:|http:\/\/localhost)/.test(location.href)){navigator.serviceWorker.register('sw.js').catch(()=>{});
   // büyük dosyaları arka planda bir kez indir (internetsiz kullanım için saklanır)
   navigator.serviceWorker.ready.then(r=>setTimeout(()=>{const w=r.active;if(w)w.postMessage({t:'warm'})},2500)).catch(()=>{})}
-const standalone=()=>matchMedia('(display-mode: standalone)').matches||matchMedia('(display-mode: minimal-ui)').matches||navigator.standalone===true;
-let instEv=null;addEventListener('beforeinstallprompt',e=>{e.preventDefault();instEv=e;let done=false;try{done=localStorage.getItem('rp_inst')==='1'}catch(_){}if(!standalone()&&!done)$('install').hidden=false});
-addEventListener('appinstalled',()=>{$('install').hidden=true;instEv=null;try{localStorage.setItem('rp_inst','1')}catch(_){}});
-$('install').onclick=async()=>{if(!instEv)return;instEv.prompt();try{const c=await instEv.userChoice;if(c&&c.outcome==='accepted')localStorage.setItem('rp_inst','1')}catch(_){}instEv=null;$('install').hidden=true};
+const standalone=()=>matchMedia('(display-mode: standalone)').matches||matchMedia('(display-mode: minimal-ui)').matches||matchMedia('(display-mode: fullscreen)').matches||navigator.standalone===true;
+let instEv=null;addEventListener('beforeinstallprompt',e=>{e.preventDefault();instEv=e;let done=false;try{done=localStorage.getItem('rp_inst')==='1'}catch(_){}if(!standalone()&&!done)$('instCard').hidden=false});
+addEventListener('appinstalled',()=>{$('instCard').hidden=true;instEv=null;try{localStorage.setItem('rp_inst','1')}catch(_){}});
+$('install').onclick=async()=>{if(!instEv)return;instEv.prompt();try{const c=await instEv.userChoice;if(c&&c.outcome==='accepted')localStorage.setItem('rp_inst','1')}catch(_){}instEv=null;$('instCard').hidden=true};
 $('keepPh').onchange=()=>{try{localStorage.setItem('rp_keep',$('keepPh').checked?'1':'0')}catch(e){}};
 }
 </script>
